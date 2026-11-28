@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Campus Fantasy League</title>
+    <!-- Tailwind via CDN: no Node, no build step. Fine for a school project. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { theme: { extend: { colors: { brand: '#1f3864' } } } }</script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+    <header class="bg-brand text-white">
+        <nav class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <a asp-controller="Home" asp-action="Index" class="font-bold text-lg">Campus Fantasy League</a>
+            <a asp-controller="Players" asp-action="Index" class="hover:underline">Players</a>
+            <a asp-controller="Squad" asp-action="Index" class="hover:underline">My Squad</a>
+            <a asp-controller="Leaderboard" asp-action="Index" class="hover:underline">Leaderboard</a>
+            <div class="ml-auto flex items-center gap-4 text-sm">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <span>@User.Identity.Name</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="underline">Log out</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="hover:underline">Log in</a>
+                    <a asp-controller="Account" asp-action="Register" class="bg-white text-brand px-3 py-1 rounded font-medium">Sign up</a>
+                }
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1">
+        @RenderBody()
+    </main>
+
+    <footer class="text-center text-sm text-slate-500 py-4">Campus Fantasy League &middot; Final-year project</footer>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

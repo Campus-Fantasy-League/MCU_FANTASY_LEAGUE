@@ -1,0 +1,2 @@
+/* Your own CSS goes here. Tailwind handles most styling already. */
+input[type="radio"], input[type="checkbox"] { cursor: pointer; }

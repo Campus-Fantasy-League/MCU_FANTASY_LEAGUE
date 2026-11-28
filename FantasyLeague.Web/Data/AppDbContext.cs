@@ -1,0 +1,43 @@
+using FantasyLeague.Web.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace FantasyLeague.Web.Data;
+
+public class AppDbContext : IdentityDbContext<IdentityUser>
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Team> Teams => Set<Team>();
+    public DbSet<Player> Players => Set<Player>();
+    public DbSet<Gameweek> Gameweeks => Set<Gameweek>();
+    public DbSet<Match> Matches => Set<Match>();
+    public DbSet<MatchEvent> MatchEvents => Set<MatchEvent>();
+    public DbSet<Squad> Squads => Set<Squad>();
+    public DbSet<SquadPlayer> SquadPlayers => Set<SquadPlayer>();
+    public DbSet<PlayerPoints> PlayerPoints => Set<PlayerPoints>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        base.OnModelCreating(b); // required for Identity tables
+
+        b.Entity<Player>().Property(p => p.Price).HasPrecision(10, 2);
+        b.Entity<Player>().Property(p => p.Position).HasConversion<string>();
+        b.Entity<Squad>().Property(s => s.Budget).HasPrecision(10, 2);
+        b.Entity<MatchEvent>().Property(e => e.EventType).HasConversion<string>();
+
+        b.Entity<SquadPlayer>().HasKey(sp => new { sp.SquadId, sp.PlayerId });
+
+        b.Entity<Match>().HasOne<Gameweek>().WithMany().HasForeignKey(m => m.GameweekId);
+        b.Entity<Match>().HasOne<Team>().WithMany().HasForeignKey(m => m.HomeTeamId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Match>().HasOne<Team>().WithMany().HasForeignKey(m => m.AwayTeamId).OnDelete(DeleteBehavior.Restrict);
+
+        b.Entity<MatchEvent>().HasOne<Match>().WithMany().HasForeignKey(e => e.MatchId);
+        b.Entity<MatchEvent>().HasOne<Player>().WithMany().HasForeignKey(e => e.PlayerId);
+
+        b.Entity<PlayerPoints>().HasOne<Player>().WithMany().HasForeignKey(p => p.PlayerId);
+        b.Entity<PlayerPoints>().HasOne<Gameweek>().WithMany().HasForeignKey(p => p.GameweekId);
+        b.Entity<PlayerPoints>().HasIndex(p => new { p.PlayerId, p.GameweekId }).IsUnique();
+    }
+}

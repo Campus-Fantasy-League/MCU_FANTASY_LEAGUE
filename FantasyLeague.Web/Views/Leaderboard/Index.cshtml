@@ -1,0 +1,30 @@
+@model List<LeaderboardRow>
+@{
+    ViewData["Title"] = "Leaderboard";
+}
+<h1 class="text-2xl font-bold text-brand mb-4">Leaderboard</h1>
+
+@if (Model.Count == 0)
+{
+    <p class="text-slate-600">No squads yet. <a asp-controller="Squad" asp-action="Index" class="text-brand underline">Be the first to pick one.</a></p>
+}
+else
+{
+    <div class="overflow-x-auto bg-white rounded shadow-sm">
+        <table class="w-full text-left">
+            <thead class="bg-slate-100 text-sm">
+                <tr><th class="p-3">#</th><th class="p-3">Team</th><th class="p-3">Points</th></tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Count; i++)
+                {
+                    <tr class="border-t">
+                        <td class="p-3">@(i + 1)</td>
+                        <td class="p-3">@Model[i].TeamName</td>
+                        <td class="p-3 font-semibold">@Model[i].Points</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

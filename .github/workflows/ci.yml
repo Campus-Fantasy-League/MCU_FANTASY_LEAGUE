@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x   # keep in sync with Directory.Build.props
+      - run: dotnet build FantasyLeague.Web/FantasyLeague.Web.csproj
+      - run: dotnet test FantasyLeague.Tests/FantasyLeague.Tests.csproj
+
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stats-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest

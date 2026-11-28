@@ -1,0 +1,13 @@
+# Optional "blueprint": lets Render create the service from this file.
+# You can also create the web service by hand in the Render dashboard (see README).
+services:
+  - type: web
+    name: campus-fantasy-league
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # paste your Neon connection string in the dashboard
+      - key: SeedDemoData
+        value: "true"        # fills the site with demo players; set to "false" for real data

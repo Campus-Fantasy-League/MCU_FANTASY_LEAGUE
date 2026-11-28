@@ -1,0 +1,21 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Log in";
+}
+<div class="max-w-sm mx-auto bg-white rounded shadow-sm p-6">
+    <h1 class="text-2xl font-bold text-brand mb-4">Log in</h1>
+    <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="space-y-4">
+        <div asp-validation-summary="All" class="text-red-600 text-sm"></div>
+        <div>
+            <label asp-for="Email" class="block text-sm font-medium"></label>
+            <input asp-for="Email" class="w-full border rounded px-3 py-2" autocomplete="email" />
+        </div>
+        <div>
+            <label asp-for="Password" class="block text-sm font-medium"></label>
+            <input asp-for="Password" class="w-full border rounded px-3 py-2" autocomplete="current-password" />
+        </div>
+        <label class="flex items-center gap-2 text-sm"><input asp-for="RememberMe" /> Remember me</label>
+        <button type="submit" class="w-full bg-brand text-white py-2 rounded font-medium">Log in</button>
+    </form>
+    <p class="text-sm mt-4">No account? <a asp-action="Register" class="text-brand underline">Sign up</a></p>
+</div>

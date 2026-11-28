@@ -1,0 +1,24 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+*.suo
+TestResults/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets and local config
+.env
+appsettings.Production.json
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

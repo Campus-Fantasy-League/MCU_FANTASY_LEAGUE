@@ -1,0 +1,120 @@
+@using System.Globalization
+@model SquadViewModel
+@{
+    ViewData["Title"] = "My Squad";
+    var inv = CultureInfo.InvariantCulture;
+}
+<h1 class="text-2xl font-bold text-brand mb-1">My Squad</h1>
+<p class="text-slate-600 mb-4">
+    Pick @Model.Rules.SquadSize players: @Model.Rules.Goalkeepers GK, @Model.Rules.Defenders DEF,
+    @Model.Rules.Midfielders MID, @Model.Rules.Forwards FWD. Budget @Model.Rules.Budget.ToString("0.0", inv)m,
+    max @Model.Rules.MaxPerTeam per team.
+</p>
+
+@if (TempData["Success"] != null)
+{
+    <div class="bg-green-100 text-green-800 rounded p-3 mb-4">@TempData["Success"]</div>
+}
+@if (Model.Errors.Count > 0)
+{
+    <div class="bg-red-100 text-red-800 rounded p-3 mb-4">
+        <ul class="list-disc ml-5">
+            @foreach (var error in Model.Errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+<form id="squad-form" asp-action="Save" method="post"
+      data-budget="@Model.Rules.Budget.ToString(inv)" data-size="@Model.Rules.SquadSize"
+      data-limit-goalkeeper="@Model.Rules.Goalkeepers" data-limit-defender="@Model.Rules.Defenders"
+      data-limit-midfielder="@Model.Rules.Midfielders" data-limit-forward="@Model.Rules.Forwards">
+
+    <div class="sticky top-0 z-10 bg-white border rounded shadow-sm p-3 mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <span>Players: <b id="count">0</b>/@Model.Rules.SquadSize</span>
+        <span>Spent: <b id="spent">0.0</b>m</span>
+        <span>Left: <b id="left">@Model.Rules.Budget.ToString("0.0", inv)</b>m</span>
+        <span>GK <b id="c-Goalkeeper">0</b>/@Model.Rules.Goalkeepers</span>
+        <span>DEF <b id="c-Defender">0</b>/@Model.Rules.Defenders</span>
+        <span>MID <b id="c-Midfielder">0</b>/@Model.Rules.Midfielders</span>
+        <span>FWD <b id="c-Forward">0</b>/@Model.Rules.Forwards</span>
+    </div>
+
+    <div class="mb-4">
+        <label for="TeamName" class="block text-sm font-medium">Team name</label>
+        <input id="TeamName" name="TeamName" value="@Model.TeamName" maxlength="40"
+               class="border rounded px-3 py-2 w-full max-w-sm" placeholder="e.g. Code Warriors" />
+    </div>
+
+    @foreach (var group in Model.Players.GroupBy(p => p.Position))
+    {
+        <h2 class="font-semibold text-brand mt-6 mb-2">@group.Key</h2>
+        <div class="overflow-x-auto bg-white rounded shadow-sm">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-100">
+                    <tr>
+                        <th class="p-2">Pick</th><th class="p-2">Name</th><th class="p-2">Team</th>
+                        <th class="p-2">Price</th><th class="p-2">Captain</th><th class="p-2">Vice</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in group)
+                    {
+                        <tr class="border-t">
+                            <td class="p-2">
+                                <input type="checkbox" name="PlayerIds" value="@p.Id"
+                                       data-position="@p.Position" data-price="@p.Price.ToString(inv)"
+                                       checked="@Model.SelectedIds.Contains(p.Id)" />
+                            </td>
+                            <td class="p-2">@p.Name</td>
+                            <td class="p-2">@p.Team?.Name</td>
+                            <td class="p-2">@p.Price.ToString("0.0", inv)</td>
+                            <td class="p-2"><input type="radio" name="CaptainId" value="@p.Id" checked="@(Model.CaptainId == p.Id)" /></td>
+                            <td class="p-2"><input type="radio" name="ViceCaptainId" value="@p.Id" checked="@(Model.ViceCaptainId == p.Id)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <button type="submit" class="mt-6 bg-brand text-white px-6 py-2 rounded font-medium">Save squad</button>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById('squad-form');
+            const budget = parseFloat(form.dataset.budget);
+            const size = parseInt(form.dataset.size, 10);
+            const boxes = Array.from(form.querySelectorAll('input[name="PlayerIds"]'));
+            const positions = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
+
+            function update() {
+                const picked = boxes.filter(function (b) { return b.checked; });
+                const spent = picked.reduce(function (sum, b) { return sum + parseFloat(b.dataset.price); }, 0);
+                const left = budget - spent;
+
+                document.getElementById('count').textContent = picked.length;
+                document.getElementById('spent').textContent = spent.toFixed(1);
+
+                const leftEl = document.getElementById('left');
+                leftEl.textContent = left.toFixed(1);
+                leftEl.className = left < 0 ? 'text-red-600' : '';
+
+                positions.forEach(function (pos) {
+                    const count = picked.filter(function (b) { return b.dataset.position === pos; }).length;
+                    const limit = parseInt(form.dataset['limit' + pos], 10);
+                    const el = document.getElementById('c-' + pos);
+                    el.textContent = count;
+                    el.className = count > limit ? 'text-red-600' : '';
+                });
+            }
+
+            boxes.forEach(function (b) { b.addEventListener('change', update); });
+            update();
+        })();
+    </script>
+}

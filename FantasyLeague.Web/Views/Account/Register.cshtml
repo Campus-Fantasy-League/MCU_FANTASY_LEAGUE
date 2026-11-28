@@ -1,0 +1,25 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Sign up";
+}
+<div class="max-w-sm mx-auto bg-white rounded shadow-sm p-6">
+    <h1 class="text-2xl font-bold text-brand mb-4">Create your account</h1>
+    <form asp-action="Register" method="post" class="space-y-4">
+        <div asp-validation-summary="All" class="text-red-600 text-sm"></div>
+        <div>
+            <label asp-for="Email" class="block text-sm font-medium"></label>
+            <input asp-for="Email" class="w-full border rounded px-3 py-2" autocomplete="email" />
+        </div>
+        <div>
+            <label asp-for="Password" class="block text-sm font-medium"></label>
+            <input asp-for="Password" class="w-full border rounded px-3 py-2" autocomplete="new-password" />
+            <p class="text-xs text-slate-500 mt-1">At least 6 characters.</p>
+        </div>
+        <div>
+            <label asp-for="ConfirmPassword" class="block text-sm font-medium"></label>
+            <input asp-for="ConfirmPassword" class="w-full border rounded px-3 py-2" autocomplete="new-password" />
+        </div>
+        <button type="submit" class="w-full bg-brand text-white py-2 rounded font-medium">Sign up</button>
+    </form>
+    <p class="text-sm mt-4">Already registered? <a asp-action="Login" class="text-brand underline">Log in</a></p>
+</div>

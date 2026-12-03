@@ -6,6 +6,26 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// A one-shot snapshot does not need the database or start the web server.
+if (args.Contains("--snapshot-nexliga"))
+{
+    var outputArg = Array.IndexOf(args, "--snapshot-output");
+    if (outputArg >= 0 && outputArg + 1 >= args.Length)
+        throw new ArgumentException("--snapshot-output requires a directory path.");
+    var output = outputArg >= 0 ? args[outputArg + 1] : Path.Combine("snapshots", "nexliga");
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
+    var apiKey = builder.Configuration["CONTEXT_DEV_API_KEY"];
+    if (string.IsNullOrWhiteSpace(apiKey) && File.Exists(".env"))
+        apiKey = File.ReadLines(".env")
+            .Select(line => line.Trim())
+            .Where(line => line.StartsWith("CONTEXT_DEV_API_KEY=", StringComparison.Ordinal))
+            .Select(line => line["CONTEXT_DEV_API_KEY=".Length..].Trim().Trim('"'))
+            .FirstOrDefault();
+    await new NexligaSnapshot(http).SaveAsync(apiKey ?? "", output);
+    Console.WriteLine($"Nexliga snapshot saved to {Path.GetFullPath(output)}.");
+    return;
+}
+
 // Render tells us which port to listen on.
 var port = Environment.GetEnvironmentVariable("PORT");
 if (!string.IsNullOrEmpty(port))
@@ -46,6 +66,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 builder.Services.AddSingleton<PointsCalculator>();
 builder.Services.AddSingleton(new SquadRules());
 builder.Services.AddSingleton<SquadValidator>();
+builder.Services.AddHttpClient<NexligaImporter>(client => client.Timeout = TimeSpan.FromSeconds(30));
 
 builder.Services.AddControllersWithViews();
 
@@ -69,7 +90,33 @@ using (var scope = app.Services.CreateScope())
         );
         CREATE INDEX IF NOT EXISTS "IX_SquadGameweekPicks_GameweekId" ON "SquadGameweekPicks" ("GameweekId");
         CREATE INDEX IF NOT EXISTS "IX_SquadGameweekPicks_PlayerId" ON "SquadGameweekPicks" ("PlayerId");
+        ALTER TABLE "Teams" ADD COLUMN IF NOT EXISTS "ExternalId" text;
+        ALTER TABLE "Teams" ADD COLUMN IF NOT EXISTS "ShortName" text NOT NULL DEFAULT '';
+        ALTER TABLE "Teams" ADD COLUMN IF NOT EXISTS "Color" text NOT NULL DEFAULT '#28c7be';
+        ALTER TABLE "Players" ADD COLUMN IF NOT EXISTS "ExternalId" text;
+        ALTER TABLE "Players" ADD COLUMN IF NOT EXISTS "SourcePosition" text NOT NULL DEFAULT '';
+        ALTER TABLE "Players" ADD COLUMN IF NOT EXISTS "ShirtNumber" integer;
+        ALTER TABLE "Players" ADD COLUMN IF NOT EXISTS "IsActive" boolean NOT NULL DEFAULT true;
+        CREATE UNIQUE INDEX IF NOT EXISTS "IX_Teams_ExternalId" ON "Teams" ("ExternalId");
+        CREATE UNIQUE INDEX IF NOT EXISTS "IX_Players_ExternalId" ON "Players" ("ExternalId");
         """);
+    if (args.Contains("--sync-nexliga"))
+    {
+        var importer = scope.ServiceProvider.GetRequiredService<NexligaImporter>();
+        var fileArg = Array.IndexOf(args, "--nexliga-file");
+        NexligaImportResult result;
+        if (fileArg >= 0)
+        {
+            if (fileArg + 1 >= args.Length)
+                throw new ArgumentException("--nexliga-file requires a JSON file path.");
+            await using var json = File.OpenRead(args[fileArg + 1]);
+            result = await importer.SyncFromJsonAsync(json);
+        }
+        else
+            result = await importer.SyncAsync();
+        Console.WriteLine($"Nexliga sync complete: {result.Teams} teams, {result.Players} players.");
+        return;
+    }
     if (app.Configuration.GetValue<bool>("SeedDemoData"))
         DevSeed.Run(db);
     await GameweekSnapshotBackfill.RunAsync(db);

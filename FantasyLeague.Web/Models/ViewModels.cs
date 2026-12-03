@@ -27,10 +27,13 @@ public class SquadViewModel
     public int CaptainId { get; set; }
     public int ViceCaptainId { get; set; }
     public SquadRules Rules { get; set; } = new();
+    public DateTime? NextDeadline { get; set; }
     public List<string> Errors { get; set; } = new();
 }
 
 public record LeaderboardRow(string TeamName, int Points);
+
+public record HomeViewModel(int TeamCount, int PlayerCount, bool HasLiveRoster);
 
 public class RegisterViewModel
 {

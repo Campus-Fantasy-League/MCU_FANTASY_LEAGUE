@@ -16,6 +16,7 @@ venv/
 # Secrets and local config
 .env
 appsettings.Production.json
+snapshots/
 
 # Editors / OS
 .vscode/

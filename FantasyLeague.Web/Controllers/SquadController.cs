@@ -45,12 +45,12 @@ public class SquadController : Controller
         var userId = _users.GetUserId(User)!;
         var ids = form.PlayerIds?.Distinct().ToList() ?? new List<int>();
 
-        var players = await _db.Players.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync();
+        var players = await _db.Players.AsNoTracking().Where(p => p.IsActive && ids.Contains(p.Id)).ToListAsync();
         var picks = players.Select(p => new SquadPick(p.Id, p.TeamId, p.Position, p.Price)).ToList();
 
         var errors = _validator.Validate(picks, form.CaptainId, form.ViceCaptainId).ToList();
         if (ids.Count != players.Count)
-            errors.Add("One or more selected players no longer exist.");
+            errors.Add("One or more selected players are unavailable.");
         if (string.IsNullOrWhiteSpace(form.TeamName))
             errors.Add("Give your team a name.");
 
@@ -103,7 +103,8 @@ public class SquadController : Controller
 
     private async Task<SquadViewModel> BuildModel(string teamName, List<int> selected, int captainId, int viceId, List<string> errors)
     {
-        var players = await _db.Players.AsNoTracking().Include(p => p.Team).ToListAsync();
+        var players = await _db.Players.AsNoTracking().Include(p => p.Team)
+            .Where(p => p.IsActive || selected.Contains(p.Id)).ToListAsync();
         return new SquadViewModel
         {
             TeamName = teamName,
@@ -112,6 +113,8 @@ public class SquadController : Controller
             CaptainId = captainId,
             ViceCaptainId = viceId,
             Rules = _rules,
+            NextDeadline = await _db.Gameweeks.Where(g => g.Deadline > DateTime.UtcNow)
+                .OrderBy(g => g.Deadline).Select(g => (DateTime?)g.Deadline).FirstOrDefaultAsync(),
             Errors = errors
         };
     }

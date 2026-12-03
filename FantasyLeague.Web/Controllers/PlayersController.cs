@@ -13,7 +13,7 @@ public class PlayersController : Controller
 
     public async Task<IActionResult> Index(Position? position, int? teamId)
     {
-        var query = _db.Players.AsNoTracking().Include(p => p.Team).AsQueryable();
+        var query = _db.Players.AsNoTracking().Include(p => p.Team).Where(p => p.IsActive).AsQueryable();
         if (position.HasValue)
         {
             var pos = position.Value;
@@ -29,7 +29,8 @@ public class PlayersController : Controller
         var model = new PlayersViewModel
         {
             Players = players.OrderBy(p => p.Position).ThenBy(p => p.Team!.Name).ThenBy(p => p.Name).ToList(),
-            Teams = await _db.Teams.AsNoTracking().OrderBy(t => t.Name).ToListAsync(),
+            Teams = await _db.Teams.AsNoTracking().Where(t => t.Players.Any(p => p.IsActive))
+                .OrderBy(t => t.Name).ToListAsync(),
             Position = position,
             TeamId = teamId
         };

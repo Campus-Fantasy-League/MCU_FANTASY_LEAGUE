@@ -5,12 +5,17 @@ namespace FantasyLeague.Web.Data;
 /// <summary>Fake teams, players and gameweek-1 points so every page has something to show.</summary>
 public static class DevSeed
 {
+    public static readonly HashSet<string> DemoTeamNames = new(StringComparer.Ordinal)
+    {
+        "Engineering FC", "Law United", "Medicine Stars", "Business Rovers", "Science City"
+    };
+
     public static void Run(AppDbContext db)
     {
         if (db.Teams.Any()) return;
 
-        var teams = new[] { "Engineering FC", "Law United", "Medicine Stars", "Business Rovers", "Science City" }
-            .Select(n => new Team { Name = n }).ToList();
+        var teams = DemoTeamNames
+            .Select(n => new Team { Name = n, ShortName = string.Concat(n.Split(' ').Select(w => w[0])) }).ToList();
         db.Teams.AddRange(teams);
         db.SaveChanges();
 

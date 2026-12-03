@@ -1,120 +1,80 @@
 @using System.Globalization
 @model SquadViewModel
 @{
-    ViewData["Title"] = "My Squad";
+    ViewData["Title"] = "My squad";
     var inv = CultureInfo.InvariantCulture;
+    var teams = Model.Players.Select(p => p.Team).Where(t => t != null).DistinctBy(t => t!.Id).OrderBy(t => t!.Name).ToList();
 }
-<h1 class="text-2xl font-bold text-brand mb-1">My Squad</h1>
-<p class="text-slate-600 mb-4">
-    Pick @Model.Rules.SquadSize players: @Model.Rules.Goalkeepers GK, @Model.Rules.Defenders DEF,
-    @Model.Rules.Midfielders MID, @Model.Rules.Forwards FWD. Budget @Model.Rules.Budget.ToString("0.0", inv)m,
-    max @Model.Rules.MaxPerTeam per team.
-</p>
+<section class="page-intro">
+    <div><p class="eyebrow">THE GAME STARTS HERE</p><h1>Build your squad.</h1><p>Make every selection count. All 15 players score, and your captain earns double points.</p></div>
+    <span class="page-intro-mark" aria-hidden="true">✦</span>
+</section>
+@if (Model.NextDeadline.HasValue)
+{
+    <div class="deadline-banner"><span aria-hidden="true">◷</span> Next squad deadline: <strong>@Model.NextDeadline.Value.AddHours(1).ToString("ddd, d MMM yyyy · HH:mm", inv) WAT</strong></div>
+}
 
 @if (TempData["Success"] != null)
 {
-    <div class="bg-green-100 text-green-800 rounded p-3 mb-4">@TempData["Success"]</div>
+    <div class="notice notice-success" role="status">@TempData["Success"]</div>
 }
 @if (Model.Errors.Count > 0)
 {
-    <div class="bg-red-100 text-red-800 rounded p-3 mb-4">
-        <ul class="list-disc ml-5">
-            @foreach (var error in Model.Errors)
-            {
-                <li>@error</li>
-            }
-        </ul>
-    </div>
+    <div class="notice notice-error" role="alert"><strong>Check your squad:</strong><ul>@foreach (var error in Model.Errors) { <li>@error</li> }</ul></div>
 }
 
-<form id="squad-form" asp-action="Save" method="post"
-      data-budget="@Model.Rules.Budget.ToString(inv)" data-size="@Model.Rules.SquadSize"
-      data-limit-goalkeeper="@Model.Rules.Goalkeepers" data-limit-defender="@Model.Rules.Defenders"
-      data-limit-midfielder="@Model.Rules.Midfielders" data-limit-forward="@Model.Rules.Forwards">
-
-    <div class="sticky top-0 z-10 bg-white border rounded shadow-sm p-3 mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <span>Players: <b id="count">0</b>/@Model.Rules.SquadSize</span>
-        <span>Spent: <b id="spent">0.0</b>m</span>
-        <span>Left: <b id="left">@Model.Rules.Budget.ToString("0.0", inv)</b>m</span>
-        <span>GK <b id="c-Goalkeeper">0</b>/@Model.Rules.Goalkeepers</span>
-        <span>DEF <b id="c-Defender">0</b>/@Model.Rules.Defenders</span>
-        <span>MID <b id="c-Midfielder">0</b>/@Model.Rules.Midfielders</span>
-        <span>FWD <b id="c-Forward">0</b>/@Model.Rules.Forwards</span>
+<form id="squad-form" asp-action="Save" method="post" data-budget="@Model.Rules.Budget.ToString(inv)" data-size="@Model.Rules.SquadSize" data-max-team="@Model.Rules.MaxPerTeam"
+      data-limit-goalkeeper="@Model.Rules.Goalkeepers" data-limit-defender="@Model.Rules.Defenders" data-limit-midfielder="@Model.Rules.Midfielders" data-limit-forward="@Model.Rules.Forwards">
+    <input type="hidden" name="CaptainId" id="captain-id" value="@Model.CaptainId" />
+    <input type="hidden" name="ViceCaptainId" id="vice-id" value="@Model.ViceCaptainId" />
+    <div class="squad-summary" aria-label="Squad totals">
+        <div><span>PLAYERS SELECTED</span><strong><span id="count">0</span><small>/ @Model.Rules.SquadSize</small></strong></div>
+        <div><span>CREDITS SPENT</span><strong id="spent">0.0</strong></div>
+        <div><span>CREDITS LEFT</span><strong id="left">@Model.Rules.Budget.ToString("0.0", inv)</strong></div>
+        <div><span>MAX PER TEAM</span><strong>@Model.Rules.MaxPerTeam</strong></div>
     </div>
 
-    <div class="mb-4">
-        <label for="TeamName" class="block text-sm font-medium">Team name</label>
-        <input id="TeamName" name="TeamName" value="@Model.TeamName" maxlength="40"
-               class="border rounded px-3 py-2 w-full max-w-sm" placeholder="e.g. Code Warriors" />
+    <div class="squad-layout">
+        <section class="pitch-panel" aria-label="Selected squad">
+            <div class="panel-heading"><div><p class="eyebrow">YOUR SELECTION</p><h2>Squad view</h2></div><span class="panel-tag">15-player squad</span></div>
+            <div class="pitch-surface">
+                <div class="pitch-center-circle" aria-hidden="true"></div>
+                <div class="pitch-penalty pitch-penalty-top" aria-hidden="true"></div>
+                <div class="pitch-penalty pitch-penalty-bottom" aria-hidden="true"></div>
+                <div class="pitch-position-line"><div class="pitch-line-label">FORWARDS <span id="c-Forward">0</span>/@Model.Rules.Forwards</div><div class="pitch-line-players" data-pitch-position="Forward"></div></div>
+                <div class="pitch-position-line"><div class="pitch-line-label">MIDFIELDERS <span id="c-Midfielder">0</span>/@Model.Rules.Midfielders</div><div class="pitch-line-players" data-pitch-position="Midfielder"></div></div>
+                <div class="pitch-position-line"><div class="pitch-line-label">DEFENDERS <span id="c-Defender">0</span>/@Model.Rules.Defenders</div><div class="pitch-line-players" data-pitch-position="Defender"></div></div>
+                <div class="pitch-position-line"><div class="pitch-line-label">GOALKEEPERS <span id="c-Goalkeeper">0</span>/@Model.Rules.Goalkeepers</div><div class="pitch-line-players" data-pitch-position="Goalkeeper"></div></div>
+            </div>
+            <p class="pitch-help">Select a player on the right. Use the C and V buttons here to choose your captain and vice-captain.</p>
+        </section>
+
+        <section class="selection-panel" aria-label="Available players">
+            <div class="panel-heading"><div><p class="eyebrow">PLAYER MARKET</p><h2>Find your players</h2></div><span class="panel-tag"><span id="visible-count">@Model.Players.Count</span> shown</span></div>
+            <div class="team-name-field"><label for="TeamName">Your fantasy team name</label><input id="TeamName" name="TeamName" value="@Model.TeamName" maxlength="40" placeholder="e.g. Allstar United" required /></div>
+            <div class="player-filters">
+                <label class="search-wrap"><span class="sr-only">Search players</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 5 5"/></svg><input id="player-search" type="search" placeholder="Search player or team" autocomplete="off" /></label>
+                <div class="filter-row">
+                    <label><span class="sr-only">Filter position</span><select id="position-filter"><option value="">All positions</option><option value="Goalkeeper">Goalkeepers</option><option value="Defender">Defenders</option><option value="Midfielder">Midfielders</option><option value="Forward">Forwards</option></select></label>
+                    <label><span class="sr-only">Filter team</span><select id="team-filter"><option value="">All teams</option>@foreach (var team in teams) { <option value="@team!.Id">@team!.Name</option> }</select></label>
+                </div>
+            </div>
+            <div class="player-list" id="player-list">
+                @foreach (var p in Model.Players)
+                {
+                    var shortName = string.IsNullOrWhiteSpace(p.Team?.ShortName) ? "FC" : p.Team.ShortName;
+                    <label class="player-option @(Model.SelectedIds.Contains(p.Id) ? "is-selected" : "")" data-player-id="@p.Id" data-player-name="@p.Name" data-position="@p.Position" data-team-id="@p.TeamId" data-team-short="@shortName" data-team-color="@p.Team?.Color" data-price="@p.Price.ToString(inv)" data-active="@p.IsActive.ToString().ToLowerInvariant()" data-search="@p.Name @p.Team?.Name @p.SourcePosition">
+                        <input type="checkbox" name="PlayerIds" value="@p.Id" checked="@Model.SelectedIds.Contains(p.Id)" disabled="@(!p.IsActive && !Model.SelectedIds.Contains(p.Id))" />
+                        <span class="team-badge" style="--team-color: @p.Team?.Color">@shortName</span>
+                        <span class="player-option-main"><strong>@p.Name</strong><small>@p.Team?.Name · @(string.IsNullOrWhiteSpace(p.SourcePosition) ? p.Position.ToString() : p.SourcePosition)@(!p.IsActive ? " · Unavailable" : "")</small></span>
+                        <span class="player-option-price">@p.Price.ToString("0.0", inv)<small>CR</small></span>
+                        <span class="player-option-add" aria-hidden="true">+</span>
+                    </label>
+                }
+            </div>
+            <div class="selection-footer"><p id="squad-guidance" role="status" aria-live="polite">Choose your players to start building.</p><button type="submit" id="save-squad" class="button button-accent">Save squad</button></div>
+        </section>
     </div>
-
-    @foreach (var group in Model.Players.GroupBy(p => p.Position))
-    {
-        <h2 class="font-semibold text-brand mt-6 mb-2">@group.Key</h2>
-        <div class="overflow-x-auto bg-white rounded shadow-sm">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-100">
-                    <tr>
-                        <th class="p-2">Pick</th><th class="p-2">Name</th><th class="p-2">Team</th>
-                        <th class="p-2">Price</th><th class="p-2">Captain</th><th class="p-2">Vice</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var p in group)
-                    {
-                        <tr class="border-t">
-                            <td class="p-2">
-                                <input type="checkbox" name="PlayerIds" value="@p.Id"
-                                       data-position="@p.Position" data-price="@p.Price.ToString(inv)"
-                                       checked="@Model.SelectedIds.Contains(p.Id)" />
-                            </td>
-                            <td class="p-2">@p.Name</td>
-                            <td class="p-2">@p.Team?.Name</td>
-                            <td class="p-2">@p.Price.ToString("0.0", inv)</td>
-                            <td class="p-2"><input type="radio" name="CaptainId" value="@p.Id" checked="@(Model.CaptainId == p.Id)" /></td>
-                            <td class="p-2"><input type="radio" name="ViceCaptainId" value="@p.Id" checked="@(Model.ViceCaptainId == p.Id)" /></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-
-    <button type="submit" class="mt-6 bg-brand text-white px-6 py-2 rounded font-medium">Save squad</button>
 </form>
 
-@section Scripts {
-    <script>
-        (function () {
-            const form = document.getElementById('squad-form');
-            const budget = parseFloat(form.dataset.budget);
-            const size = parseInt(form.dataset.size, 10);
-            const boxes = Array.from(form.querySelectorAll('input[name="PlayerIds"]'));
-            const positions = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'];
-
-            function update() {
-                const picked = boxes.filter(function (b) { return b.checked; });
-                const spent = picked.reduce(function (sum, b) { return sum + parseFloat(b.dataset.price); }, 0);
-                const left = budget - spent;
-
-                document.getElementById('count').textContent = picked.length;
-                document.getElementById('spent').textContent = spent.toFixed(1);
-
-                const leftEl = document.getElementById('left');
-                leftEl.textContent = left.toFixed(1);
-                leftEl.className = left < 0 ? 'text-red-600' : '';
-
-                positions.forEach(function (pos) {
-                    const count = picked.filter(function (b) { return b.dataset.position === pos; }).length;
-                    const limit = parseInt(form.dataset['limit' + pos], 10);
-                    const el = document.getElementById('c-' + pos);
-                    el.textContent = count;
-                    el.className = count > limit ? 'text-red-600' : '';
-                });
-            }
-
-            boxes.forEach(function (b) { b.addEventListener('change', update); });
-            update();
-        })();
-    </script>
-}
+@section Scripts { <script src="~/js/squad.js" asp-append-version="true"></script> }

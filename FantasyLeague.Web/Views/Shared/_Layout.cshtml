@@ -1,44 +1,61 @@
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewData["Title"] - Campus Fantasy League</title>
-    <!-- Tailwind via CDN: no Node, no build step. Fine for a school project. -->
+    <meta name="theme-color" content="#0b1d29" />
+    <title>@ViewData["Title"] - Allstar Fantasy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>tailwind.config = { theme: { extend: { colors: { brand: '#1f3864' } } } }</script>
+    <script>tailwind.config = { theme: { extend: { colors: { brand: '#0b1d29' } } } }</script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-    <header class="bg-brand text-white">
-        <nav class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <a asp-controller="Home" asp-action="Index" class="font-bold text-lg">Campus Fantasy League</a>
-            <a asp-controller="Players" asp-action="Index" class="hover:underline">Players</a>
-            <a asp-controller="Squad" asp-action="Index" class="hover:underline">My Squad</a>
-            <a asp-controller="Leaderboard" asp-action="Index" class="hover:underline">Leaderboard</a>
-            <div class="ml-auto flex items-center gap-4 text-sm">
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a asp-controller="Home" asp-action="Index" class="brand-lockup" aria-label="Allstar Fantasy home">
+                <img src="~/images/allstar-mark.svg" alt="" width="42" height="42" />
+                <span><strong>ALLSTAR</strong><small>FANTASY</small></span>
+            </a>
+            <nav class="primary-nav" aria-label="Main navigation">
+                <a asp-controller="Home" asp-action="Index" class="@(current == "Home" ? "is-active" : "")">Home</a>
+                <a asp-controller="Players" asp-action="Index" class="@(current == "Players" ? "is-active" : "")">Players</a>
+                <a asp-controller="Squad" asp-action="Index" class="@(current == "Squad" ? "is-active" : "")">My squad</a>
+                <a asp-controller="Leaderboard" asp-action="Index" class="@(current == "Leaderboard" ? "is-active" : "")">Rankings</a>
+            </nav>
+            <div class="header-account">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <span>@User.Identity.Name</span>
+                    <span class="account-name" title="@User.Identity.Name">@User.Identity.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post">
-                        <button type="submit" class="underline">Log out</button>
+                        <button type="submit" class="header-signout">Log out</button>
                     </form>
                 }
                 else
                 {
-                    <a asp-controller="Account" asp-action="Login" class="hover:underline">Log in</a>
-                    <a asp-controller="Account" asp-action="Register" class="bg-white text-brand px-3 py-1 rounded font-medium">Sign up</a>
+                    <a asp-controller="Account" asp-action="Login" class="header-login">Log in</a>
+                    <a asp-controller="Account" asp-action="Register" class="header-signup">Join the league</a>
                 }
             </div>
-        </nav>
+        </div>
     </header>
 
-    <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1">
+    <main class="site-main">
         @RenderBody()
     </main>
 
-    <footer class="text-center text-sm text-slate-500 py-4">Campus Fantasy League &middot; Final-year project</footer>
-
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>© @DateTime.UtcNow.Year Allstar Fantasy</span>
+            <span>An independent fantasy game for the McU Allstar League</span>
+            <a href="https://nexliga.onrender.com/leagues/mcu-allstar-league" target="_blank" rel="noopener noreferrer">View the real league</a>
+        </div>
+    </footer>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

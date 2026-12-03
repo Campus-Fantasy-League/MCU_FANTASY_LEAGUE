@@ -1,28 +1,49 @@
+@model HomeViewModel
 @{
     ViewData["Title"] = "Home";
 }
-<section class="text-center py-10">
-    <h1 class="text-4xl font-bold text-brand">Fantasy football for our campus league</h1>
-    <p class="mt-3 text-lg text-slate-600 max-w-2xl mx-auto">
-        Pick your squad, name your captain and climb the leaderboard as real players score real goals.
-    </p>
-    <div class="mt-6 flex justify-center gap-3">
-        <a asp-controller="Squad" asp-action="Index" class="bg-brand text-white px-5 py-2 rounded font-medium">Pick my squad</a>
-        <a asp-controller="Players" asp-action="Index" class="border border-brand text-brand px-5 py-2 rounded font-medium">Browse players</a>
+<section class="home-hero">
+    <div class="hero-glow hero-glow-one"></div>
+    <div class="hero-glow hero-glow-two"></div>
+    <div class="home-hero-content">
+        <p class="eyebrow eyebrow-light"><span class="eyebrow-line"></span> THE CAMPUS GAME, YOUR WAY</p>
+        <h1>Every match<br />is <em>your moment.</em></h1>
+        <p class="hero-description">Build your fantasy squad from the McU Allstar League. Back your players, pick your captain, and chase the top spot each gameweek.</p>
+        <div class="hero-actions">
+            <a asp-controller="Squad" asp-action="Index" class="button button-accent">Build my squad</a>
+            <a asp-controller="Players" asp-action="Index" class="button button-outline-light">Explore players</a>
+        </div>
+        <div class="hero-data">
+            <div><strong>@Model.TeamCount</strong><span>league teams</span></div>
+            <div><strong>@Model.PlayerCount</strong><span>available players</span></div>
+            <div><strong>15</strong><span>players in your squad</span></div>
+        </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+        <div class="hero-pitch">
+            <div class="hero-pitch-circle"></div>
+            <div class="hero-player hero-player-one"><span>GK</span><strong>01</strong></div>
+            <div class="hero-player hero-player-two"><span>DEF</span><strong>04</strong></div>
+            <div class="hero-player hero-player-three"><span>MID</span><strong>08</strong></div>
+            <div class="hero-player hero-player-four"><span>FWD</span><strong>09</strong></div>
+        </div>
+        <div class="hero-visual-label"><span class="live-dot"></span> YOUR NEXT GAMEWEEK STARTS HERE</div>
     </div>
 </section>
 
-<section class="grid gap-4 md:grid-cols-3 mt-6">
-    <div class="bg-white rounded shadow-sm p-5">
-        <h2 class="font-semibold text-brand">1. Build a squad</h2>
-        <p class="text-sm text-slate-600 mt-1">15 players, a 100m budget and no more than 3 from one team.</p>
+<section class="home-section">
+    <div class="section-heading">
+        <div><p class="eyebrow">THE PLAYBOOK</p><h2>Make every pick count.</h2></div>
+        <p>Everything you need to turn real matchday moments into fantasy points.</p>
     </div>
-    <div class="bg-white rounded shadow-sm p-5">
-        <h2 class="font-semibold text-brand">2. Choose a captain</h2>
-        <p class="text-sm text-slate-600 mt-1">Your captain scores double points every gameweek.</p>
+    <div class="feature-grid">
+        <article class="feature-card"><span class="feature-icon" aria-hidden="true">✦</span><h3>Scout the league</h3><p>Browse real players by team, position and price. Find the names to build around.</p><a asp-controller="Players" asp-action="Index">View players</a></article>
+        <article class="feature-card"><span class="feature-icon" aria-hidden="true">▦</span><h3>Shape your squad</h3><p>Stay within your 100 credit budget, choose 15 players, and make your captain call.</p><a asp-controller="Squad" asp-action="Index">Pick your squad</a></article>
+        <article class="feature-card"><span class="feature-icon" aria-hidden="true">★</span><h3>Climb the rankings</h3><p>Save your squad, then follow your position as verified gameweek points are recorded.</p><a asp-controller="Leaderboard" asp-action="Index">See rankings</a></article>
     </div>
-    <div class="bg-white rounded shadow-sm p-5">
-        <h2 class="font-semibold text-brand">3. Climb the table</h2>
-        <p class="text-sm text-slate-600 mt-1">Goals, assists and clean sheets turn into points.</p>
-    </div>
+</section>
+
+<section class="source-banner">
+    <div><p class="eyebrow">REAL LEAGUE. REAL PLAYERS.</p><h2>@(Model.HasLiveRoster ? "Powered by the McU Allstar roster." : "The real roster is coming in.")</h2><p>Fixtures, results and the official league table live on Nexliga.</p></div>
+    <a href="https://nexliga.onrender.com/leagues/mcu-allstar-league" target="_blank" rel="noopener noreferrer" class="button button-dark">Explore the league</a>
 </section>

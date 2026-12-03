@@ -1,49 +1,33 @@
+@using System.Globalization
 @model PlayersViewModel
 @{
     ViewData["Title"] = "Players";
+    var inv = CultureInfo.InvariantCulture;
 }
-<h1 class="text-2xl font-bold text-brand mb-4">Players</h1>
-
-<form method="get" class="flex flex-wrap gap-3 mb-4">
-    <select name="position" class="border rounded px-3 py-2 bg-white">
-        <option value="">All positions</option>
-        @foreach (var pos in Enum.GetValues<Position>())
-        {
-            <option value="@pos" selected="@(Model.Position == pos)">@pos</option>
-        }
-    </select>
-    <select name="teamId" class="border rounded px-3 py-2 bg-white">
-        <option value="">All teams</option>
-        @foreach (var team in Model.Teams)
-        {
-            <option value="@team.Id" selected="@(Model.TeamId == team.Id)">@team.Name</option>
-        }
-    </select>
-    <button type="submit" class="bg-brand text-white px-4 py-2 rounded">Filter</button>
+<section class="catalog-header">
+    <div><p class="eyebrow">THE PLAYER MARKET</p><h1>Find your difference maker.</h1><p>Scout the McU Allstar League roster by team and fantasy position.</p></div>
+    <span class="catalog-count">@Model.Players.Count players</span>
+</section>
+<form method="get" class="catalog-filters">
+    <label><span class="sr-only">Position</span><select name="position"><option value="">All positions</option>@foreach (var pos in Enum.GetValues<Position>()) { <option value="@pos" selected="@(Model.Position == pos)">@pos</option> }</select></label>
+    <label><span class="sr-only">Team</span><select name="teamId"><option value="">All teams</option>@foreach (var team in Model.Teams) { <option value="@team.Id" selected="@(Model.TeamId == team.Id)">@team.Name</option> }</select></label>
+    <button type="submit">Apply filters</button>
 </form>
-
 @if (Model.Players.Count == 0)
 {
-    <p class="text-slate-600">No players found.</p>
+    <div class="empty-panel"><h2>No players found</h2><p>Try another team or position.</p></div>
 }
 else
 {
-    <div class="overflow-x-auto bg-white rounded shadow-sm">
-        <table class="w-full text-left">
-            <thead class="bg-slate-100 text-sm">
-                <tr><th class="p-3">Name</th><th class="p-3">Team</th><th class="p-3">Position</th><th class="p-3">Price (m)</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var p in Model.Players)
-                {
-                    <tr class="border-t">
-                        <td class="p-3">@p.Name</td>
-                        <td class="p-3">@p.Team?.Name</td>
-                        <td class="p-3">@p.Position</td>
-                        <td class="p-3">@p.Price.ToString("0.0")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="catalog-grid">
+        @foreach (var p in Model.Players)
+        {
+            var shortName = string.IsNullOrWhiteSpace(p.Team?.ShortName) ? "FC" : p.Team.ShortName;
+            <article class="catalog-card">
+                <span class="team-badge" style="--team-color: @p.Team?.Color">@shortName</span>
+                <div class="catalog-player"><strong>@p.Name</strong><span>@p.Team?.Name · @(string.IsNullOrWhiteSpace(p.SourcePosition) ? p.Position.ToString() : p.SourcePosition)</span></div>
+                <span class="catalog-price">@p.Price.ToString("0.0", inv)<small>CR</small></span>
+            </article>
+        }
     </div>
 }

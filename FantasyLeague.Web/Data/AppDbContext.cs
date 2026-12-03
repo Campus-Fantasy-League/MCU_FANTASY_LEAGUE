@@ -25,6 +25,8 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
 
         b.Entity<Player>().Property(p => p.Price).HasPrecision(10, 2);
         b.Entity<Player>().Property(p => p.Position).HasConversion<string>();
+        b.Entity<Player>().HasIndex(p => p.ExternalId).IsUnique();
+        b.Entity<Team>().HasIndex(t => t.ExternalId).IsUnique();
         b.Entity<Squad>().Property(s => s.Budget).HasPrecision(10, 2);
         b.Entity<MatchEvent>().Property(e => e.EventType).HasConversion<string>();
 

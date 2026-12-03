@@ -7,17 +7,24 @@ public enum EventType { Appearance = 1, Goal = 2, Assist = 3, CleanSheet = 4, Ye
 public class Team
 {
     public int Id { get; set; }
+    public string? ExternalId { get; set; }
     public string Name { get; set; } = string.Empty;
+    public string ShortName { get; set; } = string.Empty;
+    public string Color { get; set; } = "#28c7be";
     public List<Player> Players { get; set; } = new();
 }
 
 public class Player
 {
     public int Id { get; set; }
+    public string? ExternalId { get; set; }
     public string Name { get; set; } = string.Empty;
     public int TeamId { get; set; }
     public Team? Team { get; set; }
     public Position Position { get; set; }
+    public string SourcePosition { get; set; } = string.Empty;
+    public int? ShirtNumber { get; set; }
+    public bool IsActive { get; set; } = true;
     public decimal Price { get; set; }
 }
 

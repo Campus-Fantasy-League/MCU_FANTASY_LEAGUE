@@ -1,6 +1,7 @@
-# Campus Fantasy League
+# Allstar Fantasy
 
-Fantasy football website for our university league.
+An independent fantasy football game for the McU Allstar League. Team and player data comes
+from the public Nexliga league feed; no McPherson University branding is used.
 
 **Stack:** ASP.NET Core MVC (C#) + Razor views + Tailwind (CDN) + plain JavaScript,
 PostgreSQL on Neon, hosted on Render. Python (`stats-service/`) comes later.
@@ -26,13 +27,45 @@ No Docker. No Node.
 dotnet user-secrets set "DATABASE_URL" "PASTE_YOUR_NEON_STRING_HERE" --project FantasyLeague.Web
 ```
 
-### 3. Run
+### 3. Import the real roster
+```powershell
+dotnet run --project FantasyLeague.Web -- --sync-nexliga
+```
+The importer reads the public McU Allstar League feed from Nexliga and creates or updates
+teams and players. It maps wingers to fantasy midfielders, keeps existing player prices fixed,
+and marks missing source players unavailable without deleting historical squads. New players
+receive an initial 4.5–9.0 credit price based on position and smoothed match statistics.
+Run the same command again to refresh the roster. Match results and fantasy points are not
+imported yet. The sync creates gameweek deadlines only where Nexliga has a published kickoff
+time; later weeks stay unset until their fixtures are scheduled.
+
+To save a full source snapshot of the league page and feed, set `CONTEXT_DEV_API_KEY` in the
+ignored root `.env` file (or a process environment variable), then run:
+
+```powershell
+dotnet run --project FantasyLeague.Web -p:UseAppHost=false -- --snapshot-nexliga
+```
+
+This writes `snapshots/nexliga/league.md` and `league.html` from Context.dev, plus
+`league.json` from Nexliga's public feed (teams, standings, matches and top scorers) and
+`snapshot.json` with the capture time and Context.dev request ID. The snapshot folder is
+ignored by Git. The command makes one Context.dev scrape request, which uses at least one
+credit, and does not need a database. Use `--snapshot-output PATH` to choose another folder.
+If your local .NET process cannot connect to Nexliga, download its public JSON feed and
+import that file instead:
+```powershell
+curl.exe -L https://nexliga.onrender.com/api/leagues/mcu-allstar-league -o "$env:TEMP\nexliga-league.json"
+dotnet run --project FantasyLeague.Web -- --sync-nexliga --nexliga-file "$env:TEMP\nexliga-league.json"
+```
+
+### 4. Run
 ```
 dotnet run --project FantasyLeague.Web
 ```
-Open http://localhost:5080. Tables and demo data (5 teams, 50 players) are created automatically on first run.
+Open http://localhost:5080. Tables are created automatically on first run. To use the old
+fictional demo roster instead, set `SeedDemoData=true` before starting an empty database.
 
-### 4. Try it
+### 5. Try it
 Sign up, open **My Squad**, pick 15 players (watch the counters at the top), choose a captain
 and vice-captain, save, then check the **Leaderboard**.
 Each save updates your picks for gameweeks whose deadline has not passed. Picks for closed
@@ -40,7 +73,7 @@ gameweeks stay fixed, so later squad changes cannot alter past scores.
 On an existing database, the first startup uses each saved squad as the baseline for weeks
 that predate this change; earlier squad selections cannot be recovered.
 
-### 5. Test
+### 6. Test
 ```
 dotnet test FantasyLeague.Tests
 cd stats-service && pip install -r requirements-dev.txt && pytest
@@ -52,8 +85,9 @@ On Windows, run `py -m pip install -r requirements-dev.txt` and `py -m pytest` f
 1. Push this repo to GitHub.
 2. On https://render.com: New > Web Service > connect the repo.
 3. Runtime: **Docker**. Plan: **Free**. (Render builds the Dockerfile for you.)
-4. Add environment variables: `DATABASE_URL` = your Neon string, `SeedDemoData` = `true`.
-5. Deploy. Every push to `main` redeploys.
+4. Add environment variables: `DATABASE_URL` = your Neon string, `SeedDemoData` = `false`.
+5. Run the Nexliga import command against that database before opening registrations.
+6. Deploy. Every push to `main` redeploys.
 
 Notes: the free service sleeps after ~15 minutes idle (first visit takes ~50 seconds to wake),
 and users get logged out after a redeploy. Cloudflare can be added later in front of Render for a

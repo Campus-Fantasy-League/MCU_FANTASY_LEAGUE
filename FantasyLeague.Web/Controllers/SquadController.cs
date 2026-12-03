@@ -172,6 +172,7 @@ public class SquadController : Controller
         {
             TeamName = teamName,
             Players = players.OrderBy(p => p.Position).ThenBy(p => p.Team!.Name).ThenBy(p => p.Name).ToList(),
+            Scout = await PlayerScoutService.BuildAsync(_db, players),
             SelectedIds = selected.ToHashSet(),
             OriginalIds = existingSquad?.Players.Select(p => p.PlayerId).ToHashSet() ?? new HashSet<int>(),
             StartingIds = starters.ToHashSet(),

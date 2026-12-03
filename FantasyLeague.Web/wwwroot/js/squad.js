@@ -8,6 +8,7 @@
     const name = document.getElementById('TeamName');
     const guidance = document.getElementById('squad-guidance');
     const save = document.getElementById('save-squad');
+    const undoButton = document.getElementById('undo-lineup');
     const positions = ['Forward', 'Midfielder', 'Defender', 'Goalkeeper'];
     const budget = Number(form.dataset.budget);
     const size = Number(form.dataset.size);
@@ -20,6 +21,8 @@
     const starterTarget = { Goalkeeper: 1, Defender: 3, Midfielder: 4, Forward: 3 };
     const starterMaximum = { Goalkeeper: 1, Defender: 5, Midfielder: 5, Forward: 3 };
     let dragId = null;
+    const history = [];
+    let lastState = null;
 
     const selected = () => cards.filter(card => card.querySelector('input').checked);
     const el = (tag, className, value) => {
@@ -34,6 +37,17 @@
         return starters.size === 11 && count('Goalkeeper') === 1 && count('Defender') >= 3 &&
             count('Midfielder') >= 2 && count('Forward') >= 1;
     };
+    const snapshot = () => ({
+        selected: selected().map(card => card.dataset.playerId),
+        starters: [...starters], bench: [...bench],
+        captain: captain.value, vice: vice.value
+    });
+    function recordUndo() {
+        if (!lastState) return;
+        history.push(lastState);
+        if (history.length > 20) history.shift();
+        undoButton.disabled = false;
+    }
 
     function placeSelected(id) {
         const position = positionOf(id);
@@ -93,6 +107,13 @@
             if (targetId === id) return;
             if (targetId && !starters.has(targetId)) return;
             if (!targetId && starters.has(id)) return;
+            if (positionOf(id) !== position ||
+                (targetId && positionOf(targetId) !== position) ||
+                (!targetId && starters.size >= 11)) {
+                guidance.textContent = `Only a ${position.toLowerCase()} can play in this row. Swap with a player when the XI is full.`;
+                return;
+            }
+            recordUndo();
             if (!picked) card.querySelector('input').checked = true;
             if (!moveToPitch(id, position, targetId)) {
                 if (!picked) card.querySelector('input').checked = false;
@@ -106,6 +127,7 @@
                 guidance.textContent = 'Goalkeepers can only use the goalkeeper bench slot.';
                 return;
             }
+            recordUndo();
             if (starters.has(id)) {
                 moveToBench(id);
                 bench = bench.filter(value => value !== targetId);
@@ -116,6 +138,7 @@
             }
             update();
         } else if (target.closest('.bench-panel') && picked && starters.has(id) && bench.length < 4) {
+            recordUndo();
             moveToBench(id);
             update();
         }
@@ -141,6 +164,7 @@
                 button.setAttribute('aria-pressed', String(input.value === id));
                 if (input.value === id) button.classList.add('is-active');
                 button.addEventListener('click', () => {
+                    recordUndo();
                     input.value = id;
                     if (other.value === id) other.value = '0';
                     update();
@@ -153,8 +177,10 @@
         toggle.setAttribute('aria-label', `${isStarter ? 'Bench' : 'Start'} ${card.dataset.playerName}`);
         toggle.addEventListener('click', () => {
             if (isStarter) {
+                recordUndo();
                 moveToBench(id);
             } else if (starters.size < 11) {
+                recordUndo();
                 if (!moveToPitch(id, card.dataset.position))
                     guidance.textContent = 'That position is full in the starting XI. Swap with a starter instead.';
                 return;
@@ -172,6 +198,7 @@
                     const index = outfield.indexOf(id);
                     const next = index + shift;
                     if (next >= 0 && next < outfield.length) {
+                        recordUndo();
                         [outfield[index], outfield[next]] = [outfield[next], outfield[index]];
                         bench = bench.filter(value => positionOf(value) === 'Goalkeeper').concat(outfield);
                         update();
@@ -184,6 +211,7 @@
         remove.type = 'button';
         remove.setAttribute('aria-label', `Remove ${card.dataset.playerName}`);
         remove.addEventListener('click', () => {
+            recordUndo();
             card.querySelector('input').checked = false;
             update();
         });
@@ -268,6 +296,8 @@
         save.disabled = errors.length > 0;
         guidance.textContent = errors.length ? errors[0] : 'Your lineup is ready. Save it before the deadline.';
         guidance.classList.toggle('is-ready', errors.length === 0);
+        lastState = snapshot();
+        undoButton.disabled = history.length === 0;
     }
 
     function filter() {
@@ -353,11 +383,25 @@
     for (const card of cards) {
         card.draggable = true;
         card.querySelector('input').addEventListener('change', () => {
-        const id = card.dataset.playerId;
-        if (card.querySelector('input').checked && !starters.has(id) && !bench.includes(id)) placeSelected(id);
-        update();
+            recordUndo();
+            const id = card.dataset.playerId;
+            if (card.querySelector('input').checked && !starters.has(id) && !bench.includes(id)) placeSelected(id);
+            update();
         });
     }
+    undoButton.addEventListener('click', () => {
+        const previous = history.pop();
+        if (!previous) return;
+        const chosen = new Set(previous.selected);
+        for (const card of cards) card.querySelector('input').checked = chosen.has(card.dataset.playerId);
+        starters.clear();
+        previous.starters.forEach(id => starters.add(id));
+        bench = [...previous.bench];
+        captain.value = previous.captain;
+        vice.value = previous.vice;
+        update();
+        guidance.textContent = 'Last lineup change undone. Save your squad to keep this version.';
+    });
     for (const id of ['player-search', 'position-filter', 'team-filter'])
         document.getElementById(id).addEventListener(id === 'player-search' ? 'input' : 'change', filter);
     name.addEventListener('input', update);

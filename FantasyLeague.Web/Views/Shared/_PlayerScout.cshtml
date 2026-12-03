@@ -1,0 +1,34 @@
+@using System.Globalization
+@model PlayerScoutInfo
+<div class="player-scout">
+    <div class="scout-line" aria-label="Recent fantasy points">
+        <span class="scout-label">Recent points</span>
+        @if (Model.RecentPoints.Count == 0)
+        {
+            <span class="scout-muted">No played weeks yet</span>
+        }
+        else
+        {
+            @foreach (var week in Model.RecentPoints)
+            {
+                <span class="scout-score" title="Gameweek @week.Gameweek">GW@(week.Gameweek) <strong>@(week.Points?.ToString(CultureInfo.InvariantCulture) ?? "—")</strong></span>
+            }
+        }
+    </div>
+    <div class="scout-line" aria-label="Upcoming club fixtures">
+        <span class="scout-label">Next fixtures</span>
+        @if (Model.UpcomingFixtures.Count == 0)
+        {
+            <span class="scout-muted">None scheduled</span>
+        }
+        else
+        {
+            @foreach (var fixture in Model.UpcomingFixtures)
+            {
+                <span class="scout-fixture" title="Gameweek @fixture.Gameweek@(fixture.KickoffAt.HasValue ? $", {fixture.KickoffAt.Value.AddHours(1):ddd d MMM HH:mm} WAT" : ", date TBA")">
+                    GW@(fixture.Gameweek) @fixture.Team @(fixture.IsHome ? "H" : "A")
+                </span>
+            }
+        }
+    </div>
+</div>

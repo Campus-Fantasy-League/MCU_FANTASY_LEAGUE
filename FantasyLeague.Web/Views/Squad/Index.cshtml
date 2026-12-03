@@ -42,7 +42,7 @@
 
     <div class="squad-layout">
         <section class="pitch-panel" aria-label="Selected squad">
-            <div class="panel-heading"><div><h2>Starting XI</h2></div><span class="panel-tag"><span id="starter-count">0</span> / 11 starters</span></div>
+            <div class="panel-heading"><div><h2>Starting XI</h2></div><div class="panel-actions"><button type="button" id="undo-lineup" class="undo-button" disabled>Undo last change</button><span class="panel-tag"><span id="starter-count">0</span> / 11 starters</span></div></div>
             <div class="pitch-surface">
                 <div class="pitch-center-circle" aria-hidden="true"></div>
                 <div class="pitch-penalty pitch-penalty-top" aria-hidden="true"></div>
@@ -76,6 +76,10 @@
                         <span class="player-option-main"><strong>@p.Name</strong><small>@p.Team?.Name · @(string.IsNullOrWhiteSpace(p.SourcePosition) ? p.Position.ToString() : p.SourcePosition)@(!p.IsActive ? " · Unavailable" : "")</small></span>
                         <span class="player-option-price">@p.Price.ToString("0.0", inv)<small>CR</small></span>
                         <span class="player-option-add" aria-hidden="true">+</span>
+                        @if (Model.Scout.TryGetValue(p.Id, out var scout))
+                        {
+                            <partial name="_PlayerScout" model="scout" />
+                        }
                     </label>
                 }
             </div>

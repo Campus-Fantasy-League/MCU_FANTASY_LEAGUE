@@ -27,6 +27,10 @@ else
                 <span class="team-badge" style="--team-color: @p.Team?.Color">@shortName</span>
                 <div class="catalog-player"><strong>@p.Name</strong><span>@p.Team?.Name · @(string.IsNullOrWhiteSpace(p.SourcePosition) ? p.Position.ToString() : p.SourcePosition)</span></div>
                 <span class="catalog-price">@p.Price.ToString("0.0", inv)<small>CR</small></span>
+                @if (Model.Scout.TryGetValue(p.Id, out var scout))
+                {
+                    <partial name="_PlayerScout" model="scout" />
+                }
             </article>
         }
     </div>

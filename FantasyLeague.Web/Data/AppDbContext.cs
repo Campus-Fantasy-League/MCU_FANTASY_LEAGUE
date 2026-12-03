@@ -13,6 +13,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Player> Players => Set<Player>();
     public DbSet<Gameweek> Gameweeks => Set<Gameweek>();
     public DbSet<Match> Matches => Set<Match>();
+    public DbSet<LeagueFixture> LeagueFixtures => Set<LeagueFixture>();
     public DbSet<MatchEvent> MatchEvents => Set<MatchEvent>();
     public DbSet<Squad> Squads => Set<Squad>();
     public DbSet<SquadPlayer> SquadPlayers => Set<SquadPlayer>();
@@ -46,6 +47,9 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
 
         b.Entity<MatchEvent>().HasOne<Match>().WithMany().HasForeignKey(e => e.MatchId);
         b.Entity<MatchEvent>().HasOne<Player>().WithMany().HasForeignKey(e => e.PlayerId);
+        b.Entity<LeagueFixture>().HasIndex(f => f.ExternalId).IsUnique();
+        b.Entity<LeagueFixture>().HasOne<Team>().WithMany().HasForeignKey(f => f.HomeTeamId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<LeagueFixture>().HasOne<Team>().WithMany().HasForeignKey(f => f.AwayTeamId).OnDelete(DeleteBehavior.Restrict);
 
         b.Entity<PlayerPoints>().HasOne<Player>().WithMany().HasForeignKey(p => p.PlayerId);
         b.Entity<PlayerPoints>().HasOne<Gameweek>().WithMany().HasForeignKey(p => p.GameweekId);

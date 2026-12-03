@@ -1,5 +1,6 @@
 using FantasyLeague.Web.Data;
 using FantasyLeague.Web.Models;
+using FantasyLeague.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,7 +33,8 @@ public class PlayersController : Controller
             Teams = await _db.Teams.AsNoTracking().Where(t => t.Players.Any(p => p.IsActive))
                 .OrderBy(t => t.Name).ToListAsync(),
             Position = position,
-            TeamId = teamId
+            TeamId = teamId,
+            Scout = await PlayerScoutService.BuildAsync(_db, players)
         };
         return View(model);
     }

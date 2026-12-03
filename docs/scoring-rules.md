@@ -1,6 +1,7 @@
 # Scoring rules
 
-Source of truth in code: `FantasyLeague.Web/Services/PointsCalculator.cs`.
+The imported match feed is scored by `FantasyLeague.Web/Services/NexligaMatchScoring.cs`.
+`PointsCalculator.cs` contains the base event values.
 Change both together and update the unit tests.
 
 | Event | Points |
@@ -27,13 +28,26 @@ vice-captain must start. Position slots are enforced using each player's stored
 fantasy position, including CF as a forward. Squad changes lock 90 minutes
 before the first scheduled fixture of the gameweek.
 
+The app checks the public league feed on startup and every 30 minutes while the
+Render service is running. A sleeping free instance cannot poll until it wakes.
+The importer refreshes teams, players, fixtures and points from completed matches.
+Published edits to a played match are reflected at the next successful sync.
+
 Nexliga played-match lineups, substitutions, goals, penalties, assists, cards,
 and final scores generate fantasy points when the roster is synced. Goalkeeper
 and defender clean sheets require an estimated 60 minutes on the pitch from
 the published substitution events. Own goals cost two points. Nexliga does not
-expose the full FPL event feed (verified minutes, saves, bonus points, etc.),
-so those categories are not included. A `PlayerPoints` row indicates an
+expose the full FPL event feed (verified minutes, saves, bonus points, player
+ratings or fouls), so those categories are not included. Every confirmed
+appearance receives one point because verified 60-minute totals are unavailable.
+A `PlayerPoints` row indicates an
 appearance, including a zero-point appearance.
+
+Player cards show the last four gameweeks with published point rows. A dash
+means no confirmed appearance; zero means an appearance that scored zero.
+The next three scheduled club fixtures are shown from the same feed, with a
+date only when the organiser publishes one. The squad page can undo unsaved
+lineup edits; saving a transfer commits its point cost.
 
 The initial 15-player squad can be changed freely before its first deadline.
 After that, one free transfer is granted per gameweek; unused transfers roll

@@ -45,6 +45,17 @@ public class Match
     public int? AwayGoals { get; set; }
 }
 
+public class LeagueFixture
+{
+    public int Id { get; set; }
+    public string ExternalId { get; set; } = string.Empty;
+    public int Matchweek { get; set; }
+    public int HomeTeamId { get; set; }
+    public int AwayTeamId { get; set; }
+    public DateTime? KickoffAt { get; set; }
+    public string Status { get; set; } = string.Empty;
+}
+
 public class MatchEvent
 {
     public int Id { get; set; }

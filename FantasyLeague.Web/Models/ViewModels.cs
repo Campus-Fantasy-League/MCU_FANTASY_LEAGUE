@@ -9,7 +9,13 @@ public class PlayersViewModel
     public List<Team> Teams { get; set; } = new();
     public Position? Position { get; set; }
     public int? TeamId { get; set; }
+    public IReadOnlyDictionary<int, PlayerScoutInfo> Scout { get; set; } = new Dictionary<int, PlayerScoutInfo>();
 }
+
+public record RecentWeekPoints(int Gameweek, int? Points);
+public record UpcomingOpponent(int Gameweek, string Team, bool IsHome, DateTime? KickoffAt);
+public record PlayerScoutInfo(IReadOnlyList<RecentWeekPoints> RecentPoints,
+    IReadOnlyList<UpcomingOpponent> UpcomingFixtures);
 
 public class SquadForm
 {
@@ -25,6 +31,7 @@ public class SquadViewModel
 {
     public string TeamName { get; set; } = string.Empty;
     public List<Player> Players { get; set; } = new();
+    public IReadOnlyDictionary<int, PlayerScoutInfo> Scout { get; set; } = new Dictionary<int, PlayerScoutInfo>();
     public HashSet<int> SelectedIds { get; set; } = new();
     public HashSet<int> OriginalIds { get; set; } = new();
     public HashSet<int> StartingIds { get; set; } = new();

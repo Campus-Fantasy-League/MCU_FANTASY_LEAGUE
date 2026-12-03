@@ -127,6 +127,24 @@ public sealed class NexligaImporter
         }
         await _db.SaveChangesAsync(cancellationToken);
 
+        var existingFixtures = await _db.LeagueFixtures.ToDictionaryAsync(f => f.ExternalId, cancellationToken);
+        foreach (var source in response.League.Matches.Where(m => !string.IsNullOrWhiteSpace(m.Id) &&
+                     existingTeams.ContainsKey(m.HomeTeamId) && existingTeams.ContainsKey(m.AwayTeamId)))
+        {
+            if (!existingFixtures.TryGetValue(source.Id, out var fixture))
+            {
+                fixture = new LeagueFixture { ExternalId = source.Id };
+                _db.LeagueFixtures.Add(fixture);
+                existingFixtures.Add(source.Id, fixture);
+            }
+            fixture.Matchweek = source.Matchweek;
+            fixture.HomeTeamId = existingTeams[source.HomeTeamId].Id;
+            fixture.AwayTeamId = existingTeams[source.AwayTeamId].Id;
+            fixture.KickoffAt = source.ParsedKickoff?.UtcDateTime;
+            fixture.Status = source.Status;
+        }
+        await _db.SaveChangesAsync(cancellationToken);
+
         var existingPlayers = await _db.Players.Where(p => p.ExternalId != null)
             .ToDictionaryAsync(p => p.ExternalId!, cancellationToken);
         var seenIds = new HashSet<string>();
@@ -219,6 +237,7 @@ public sealed class NexligaImporter
 
     private sealed class NexligaMatch
     {
+        public string Id { get; set; } = string.Empty;
         public int Matchweek { get; set; }
         public string Status { get; set; } = string.Empty;
         [JsonPropertyName("home_team_id")]

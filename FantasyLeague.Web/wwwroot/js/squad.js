@@ -17,6 +17,9 @@
     const transfersUsed = Number(form.dataset.transfersUsed);
     const starters = new Set(form.dataset.starters.split(',').filter(Boolean));
     let bench = form.dataset.bench.split(',').filter(Boolean);
+    const starterTarget = { Goalkeeper: 1, Defender: 3, Midfielder: 4, Forward: 3 };
+    const starterMaximum = { Goalkeeper: 1, Defender: 5, Midfielder: 5, Forward: 3 };
+    let dragId = null;
 
     const selected = () => cards.filter(card => card.querySelector('input').checked);
     const el = (tag, className, value) => {
@@ -32,18 +35,98 @@
             count('Midfielder') >= 2 && count('Forward') >= 1;
     };
 
-    function seedLineup(picked) {
-        if (picked.length !== size || starters.size || bench.length) return;
-        const target = { Goalkeeper: 1, Defender: 3, Midfielder: 4, Forward: 3 };
-        for (const position of positions) {
-            picked.filter(card => card.dataset.position === position).slice(0, target[position])
-                .forEach(card => starters.add(card.dataset.playerId));
+    function placeSelected(id) {
+        const position = positionOf(id);
+        const atPosition = [...starters].filter(value => positionOf(value) === position).length;
+        if (starters.size < 11 && atPosition < starterTarget[position]) starters.add(id);
+        else bench.push(id);
+    }
+
+    function clearCaptainIfBenched(id) {
+        if (captain.value === id) captain.value = '0';
+        if (vice.value === id) vice.value = '0';
+    }
+
+    function moveToBench(id) {
+        starters.delete(id);
+        clearCaptainIfBenched(id);
+        if (!bench.includes(id)) bench.push(id);
+    }
+
+    function moveToPitch(id, position, replaceId = null) {
+        if (positionOf(id) !== position) return false;
+        if (replaceId && positionOf(replaceId) !== position) return false;
+        if (starters.has(id)) {
+            if (!replaceId) return false;
+            const order = [...starters];
+            const from = order.indexOf(id);
+            const to = order.indexOf(replaceId);
+            [order[from], order[to]] = [order[to], order[from]];
+            starters.clear();
+            order.forEach(value => starters.add(value));
+            update();
+            return true;
+        }
+        if (!replaceId && (starters.size >= 11 ||
+            [...starters].filter(value => positionOf(value) === position).length >= starterMaximum[position])) return false;
+        if (replaceId) moveToBench(replaceId);
+        bench = bench.filter(value => value !== id);
+        starters.add(id);
+        update();
+        return true;
+    }
+
+    function dropPlayer(id, target) {
+        const card = byId.get(id);
+        if (!card) return;
+        const picked = card.querySelector('input').checked;
+        if (!picked && selected().length >= size) {
+            guidance.textContent = 'Remove a player before adding another.';
+            return;
+        }
+        const targetPlayer = target.closest('.pitch-player');
+        const targetId = targetPlayer?.dataset.playerId;
+        const pitch = target.closest('[data-pitch-position]');
+        const benchSlot = target.closest('.bench-slot');
+        if (pitch) {
+            const position = pitch.dataset.pitchPosition;
+            if (targetId === id) return;
+            if (targetId && !starters.has(targetId)) return;
+            if (!targetId && starters.has(id)) return;
+            if (!picked) card.querySelector('input').checked = true;
+            if (!moveToPitch(id, position, targetId)) {
+                if (!picked) card.querySelector('input').checked = false;
+                guidance.textContent = `Only a ${position.toLowerCase()} can play in this row. Swap with a player when the XI is full.`;
+            }
+        } else if (benchSlot) {
+            if (!picked || targetId === id) return;
+            const sourceIsKeeper = positionOf(id) === 'Goalkeeper';
+            const targetIsKeeper = positionOf(targetId) === 'Goalkeeper';
+            if (sourceIsKeeper !== targetIsKeeper) {
+                guidance.textContent = 'Goalkeepers can only use the goalkeeper bench slot.';
+                return;
+            }
+            if (starters.has(id)) {
+                moveToBench(id);
+                bench = bench.filter(value => value !== targetId);
+                starters.add(targetId);
+            } else {
+                bench = bench.filter(value => value !== id);
+                bench.splice(bench.indexOf(targetId), 0, id);
+            }
+            update();
+        } else if (target.closest('.bench-panel') && picked && starters.has(id) && bench.length < 4) {
+            moveToBench(id);
+            update();
         }
     }
 
     function renderPlayer(card, isStarter) {
         const id = card.dataset.playerId;
         const item = el('div', 'pitch-player');
+        item.dataset.playerId = id;
+        item.draggable = true;
+        item.title = 'Drag to a matching pitch row or a substitute slot';
         const badge = el('span', 'pitch-player-badge', card.dataset.teamShort || 'FC');
         badge.style.setProperty('--team-color', card.dataset.teamColor || '#28c7be');
         item.append(badge, el('span', 'pitch-player-name', card.dataset.playerName),
@@ -70,13 +153,11 @@
         toggle.setAttribute('aria-label', `${isStarter ? 'Bench' : 'Start'} ${card.dataset.playerName}`);
         toggle.addEventListener('click', () => {
             if (isStarter) {
-                starters.delete(id);
-                if (captain.value === id) captain.value = '0';
-                if (vice.value === id) vice.value = '0';
-                bench.push(id);
+                moveToBench(id);
             } else if (starters.size < 11) {
-                bench = bench.filter(value => value !== id);
-                starters.add(id);
+                if (!moveToPitch(id, card.dataset.position))
+                    guidance.textContent = 'That position is full in the starting XI. Swap with a starter instead.';
+                return;
             }
             update();
         });
@@ -116,10 +197,13 @@
         const ids = new Set(picked.map(card => card.dataset.playerId));
         for (const id of starters) if (!ids.has(id)) starters.delete(id);
         bench = bench.filter(id => ids.has(id) && !starters.has(id));
-        seedLineup(picked);
+        if (picked.length === size && starters.size === 0) {
+            bench = [];
+            for (const card of picked) placeSelected(card.dataset.playerId);
+        }
         for (const card of picked) {
             const id = card.dataset.playerId;
-            if (!starters.has(id) && !bench.includes(id)) bench.push(id);
+            if (!starters.has(id) && !bench.includes(id)) placeSelected(id);
         }
         bench = bench.filter((id, index) => bench.indexOf(id) === index)
             .sort((a, b) => (positionOf(a) === 'Goalkeeper' ? 0 : 1) - (positionOf(b) === 'Goalkeeper' ? 0 : 1));
@@ -161,7 +245,8 @@
             document.getElementById(`c-${position}`).textContent = group.length;
             const line = form.querySelector(`[data-pitch-position="${position}"]`);
             line.replaceChildren(...group.map(card => renderPlayer(card, true)));
-            if (position === 'Goalkeeper' && group.length === 0) line.append(el('div', 'pitch-empty-slot', '+'));
+            for (let empty = group.length; empty < starterTarget[position]; empty++)
+                line.append(el('div', 'pitch-empty-slot', '+'));
         }
         const benchArea = document.getElementById('bench-players');
         benchArea.replaceChildren(...bench.map((id, index) => {
@@ -198,7 +283,81 @@
         }
         document.getElementById('visible-count').textContent = visible;
     }
-    for (const card of cards) card.querySelector('input').addEventListener('change', update);
+    const dragSource = event => event.target.closest('.pitch-player, .player-option');
+    form.addEventListener('dragstart', event => {
+        const source = dragSource(event);
+        if (!source || event.target.closest('button, input')) return;
+        dragId = source.dataset.playerId;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', dragId);
+        source.classList.add('is-dragging');
+    });
+    form.addEventListener('dragover', event => {
+        if (!dragId) return;
+        const target = event.target.closest('[data-pitch-position], .bench-slot, .bench-panel');
+        form.querySelectorAll('.is-drop-target').forEach(item => item.classList.remove('is-drop-target'));
+        if (!target) return;
+        event.preventDefault();
+        target.classList.add('is-drop-target');
+    });
+    form.addEventListener('drop', event => {
+        if (!dragId) return;
+        event.preventDefault();
+        dropPlayer(dragId, event.target);
+        dragId = null;
+        form.querySelectorAll('.is-drop-target, .is-dragging').forEach(item =>
+            item.classList.remove('is-drop-target', 'is-dragging'));
+    });
+    form.addEventListener('dragend', () => {
+        dragId = null;
+        form.querySelectorAll('.is-drop-target, .is-dragging').forEach(item =>
+            item.classList.remove('is-drop-target', 'is-dragging'));
+    });
+
+    let touchDrag = null;
+    form.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse' || event.target.closest('button, input')) return;
+        const source = event.target.closest('.pitch-player');
+        if (!source) return;
+        touchDrag = { id: source.dataset.playerId, x: event.clientX, y: event.clientY, source, ghost: null };
+    });
+    form.addEventListener('pointermove', event => {
+        if (!touchDrag) return;
+        const moved = Math.hypot(event.clientX - touchDrag.x, event.clientY - touchDrag.y);
+        if (!touchDrag.ghost && moved < 10) return;
+        if (!touchDrag.ghost) {
+            touchDrag.ghost = el('div', 'squad-drag-ghost', byId.get(touchDrag.id)?.dataset.playerName || 'Player');
+            document.body.append(touchDrag.ghost);
+            touchDrag.source.classList.add('is-dragging');
+        }
+        event.preventDefault();
+        touchDrag.ghost.style.left = `${event.clientX + 12}px`;
+        touchDrag.ghost.style.top = `${event.clientY + 12}px`;
+        form.querySelectorAll('.is-drop-target').forEach(item => item.classList.remove('is-drop-target'));
+        document.elementFromPoint(event.clientX, event.clientY)
+            ?.closest('[data-pitch-position], .bench-slot, .bench-panel')?.classList.add('is-drop-target');
+    });
+    const finishTouchDrag = event => {
+        if (!touchDrag) return;
+        if (touchDrag.ghost) {
+            const target = document.elementFromPoint(event.clientX, event.clientY);
+            if (target && event.type !== 'pointercancel') dropPlayer(touchDrag.id, target);
+            touchDrag.ghost.remove();
+            touchDrag.source.classList.remove('is-dragging');
+            form.querySelectorAll('.is-drop-target').forEach(item => item.classList.remove('is-drop-target'));
+        }
+        touchDrag = null;
+    };
+    form.addEventListener('pointerup', finishTouchDrag);
+    form.addEventListener('pointercancel', finishTouchDrag);
+    for (const card of cards) {
+        card.draggable = true;
+        card.querySelector('input').addEventListener('change', () => {
+        const id = card.dataset.playerId;
+        if (card.querySelector('input').checked && !starters.has(id) && !bench.includes(id)) placeSelected(id);
+        update();
+        });
+    }
     for (const id of ['player-search', 'position-filter', 'team-filter'])
         document.getElementById(id).addEventListener(id === 'player-search' ? 'input' : 'change', filter);
     name.addEventListener('input', update);

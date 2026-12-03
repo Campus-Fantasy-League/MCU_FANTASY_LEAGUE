@@ -150,8 +150,15 @@
         item.dataset.playerId = id;
         item.draggable = true;
         item.title = 'Drag to a matching pitch row or a substitute slot';
-        const badge = el('span', 'pitch-player-badge', card.dataset.teamShort || 'FC');
-        badge.style.setProperty('--team-color', card.dataset.teamColor || '#28c7be');
+        const badge = card.dataset.teamLogo
+            ? el('img', 'pitch-player-logo')
+            : el('span', 'pitch-player-badge', card.dataset.teamShort || 'FC');
+        if (card.dataset.teamLogo) {
+            badge.src = card.dataset.teamLogo;
+            badge.alt = '';
+        } else {
+            badge.style.setProperty('--team-color', card.dataset.teamColor || '#28c7be');
+        }
         item.append(badge, el('span', 'pitch-player-name', card.dataset.playerName),
             el('span', 'pitch-player-price', `${Number(card.dataset.price).toFixed(1)} cr`));
         const actions = el('span', 'pitch-player-actions');

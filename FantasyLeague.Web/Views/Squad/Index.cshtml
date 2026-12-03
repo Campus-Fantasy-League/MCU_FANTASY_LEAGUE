@@ -70,9 +70,17 @@
                 @foreach (var p in Model.Players)
                 {
                     var shortName = string.IsNullOrWhiteSpace(p.Team?.ShortName) ? "FC" : p.Team.ShortName;
-                    <label class="player-option @(Model.SelectedIds.Contains(p.Id) ? "is-selected" : "")" data-player-id="@p.Id" data-player-name="@p.Name" data-position="@p.Position" data-team-id="@p.TeamId" data-team-short="@shortName" data-team-color="@p.Team?.Color" data-price="@p.Price.ToString(inv)" data-active="@p.IsActive.ToString().ToLowerInvariant()" data-search="@p.Name @p.Team?.Name @p.SourcePosition">
+                    var logoPath = ClubLogoCatalog.PathFor(p.Team);
+                    <label class="player-option @(Model.SelectedIds.Contains(p.Id) ? "is-selected" : "")" data-player-id="@p.Id" data-player-name="@p.Name" data-position="@p.Position" data-team-id="@p.TeamId" data-team-short="@shortName" data-team-color="@p.Team?.Color" data-team-logo="@logoPath" data-price="@p.Price.ToString(inv)" data-active="@p.IsActive.ToString().ToLowerInvariant()" data-search="@p.Name @p.Team?.Name @p.SourcePosition">
                         <input type="checkbox" name="PlayerIds" value="@p.Id" checked="@Model.SelectedIds.Contains(p.Id)" disabled="@(!p.IsActive && !Model.SelectedIds.Contains(p.Id))" />
-                        <span class="team-badge" style="--team-color: @p.Team?.Color">@shortName</span>
+                        @if (logoPath != null)
+                        {
+                            <img class="team-logo" src="@logoPath" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="team-badge" style="--team-color: @p.Team?.Color">@shortName</span>
+                        }
                         <span class="player-option-main"><strong>@p.Name</strong><small>@p.Team?.Name · @(string.IsNullOrWhiteSpace(p.SourcePosition) ? p.Position.ToString() : p.SourcePosition)@(!p.IsActive ? " · Unavailable" : "")</small></span>
                         <span class="player-option-price">@p.Price.ToString("0.0", inv)<small>CR</small></span>
                         <span class="player-option-add" aria-hidden="true">+</span>

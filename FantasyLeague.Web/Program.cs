@@ -38,7 +38,7 @@ builder.Services.ConfigureApplicationCookie(o =>
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    o.KnownNetworks.Clear();
+    o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
 });
 
@@ -56,8 +56,23 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.EnsureCreatedAsync();
+    // Existing EnsureCreated databases need this table too. Replace with EF migrations when
+    // the rest of the schema moves to migrations.
+    await db.Database.ExecuteSqlRawAsync("""
+        CREATE TABLE IF NOT EXISTS "SquadGameweekPicks" (
+            "SquadId" integer NOT NULL REFERENCES "Squads" ("Id") ON DELETE CASCADE,
+            "GameweekId" integer NOT NULL REFERENCES "Gameweeks" ("Id") ON DELETE CASCADE,
+            "PlayerId" integer NOT NULL REFERENCES "Players" ("Id") ON DELETE CASCADE,
+            "IsCaptain" boolean NOT NULL,
+            "IsViceCaptain" boolean NOT NULL,
+            CONSTRAINT "PK_SquadGameweekPicks" PRIMARY KEY ("SquadId", "GameweekId", "PlayerId")
+        );
+        CREATE INDEX IF NOT EXISTS "IX_SquadGameweekPicks_GameweekId" ON "SquadGameweekPicks" ("GameweekId");
+        CREATE INDEX IF NOT EXISTS "IX_SquadGameweekPicks_PlayerId" ON "SquadGameweekPicks" ("PlayerId");
+        """);
     if (app.Configuration.GetValue<bool>("SeedDemoData"))
         DevSeed.Run(db);
+    await GameweekSnapshotBackfill.RunAsync(db);
 }
 
 app.UseForwardedHeaders();

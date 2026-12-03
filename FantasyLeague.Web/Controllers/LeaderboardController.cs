@@ -1,5 +1,6 @@
 using FantasyLeague.Web.Data;
 using FantasyLeague.Web.Models;
+using FantasyLeague.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,18 +14,19 @@ public class LeaderboardController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var squads = await _db.Squads.AsNoTracking().Include(s => s.Players).ToListAsync();
+        var squads = await _db.Squads.AsNoTracking().ToListAsync();
 
-        var totals = await _db.PlayerPoints.AsNoTracking()
-            .GroupBy(p => p.PlayerId)
-            .Select(g => new { PlayerId = g.Key, Total = g.Sum(x => x.Points) })
-            .ToDictionaryAsync(x => x.PlayerId, x => x.Total);
+        var points = (await _db.PlayerPoints.AsNoTracking().ToListAsync())
+            .ToDictionary(p => (p.GameweekId, p.PlayerId), p => p.Points);
+        var picks = await _db.SquadGameweekPicks.AsNoTracking().ToListAsync();
+        var picksBySquad = picks.GroupBy(p => p.SquadId)
+            .ToDictionary(g => g.Key, g => g.AsEnumerable());
 
         // Captain's points count double.
         var rows = squads
             .Select(s => new LeaderboardRow(
                 s.TeamName,
-                s.Players.Sum(sp => totals.GetValueOrDefault(sp.PlayerId) * (sp.IsCaptain ? 2 : 1))))
+                LeaderboardScoring.Total(picksBySquad.GetValueOrDefault(s.Id) ?? [], points)))
             .OrderByDescending(r => r.Points)
             .ToList();
 

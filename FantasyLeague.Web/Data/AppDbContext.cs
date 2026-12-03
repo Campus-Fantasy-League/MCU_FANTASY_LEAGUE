@@ -16,6 +16,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     public DbSet<MatchEvent> MatchEvents => Set<MatchEvent>();
     public DbSet<Squad> Squads => Set<Squad>();
     public DbSet<SquadPlayer> SquadPlayers => Set<SquadPlayer>();
+    public DbSet<SquadGameweekPick> SquadGameweekPicks => Set<SquadGameweekPick>();
     public DbSet<PlayerPoints> PlayerPoints => Set<PlayerPoints>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -28,6 +29,10 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
         b.Entity<MatchEvent>().Property(e => e.EventType).HasConversion<string>();
 
         b.Entity<SquadPlayer>().HasKey(sp => new { sp.SquadId, sp.PlayerId });
+        b.Entity<SquadGameweekPick>().HasKey(p => new { p.SquadId, p.GameweekId, p.PlayerId });
+        b.Entity<SquadGameweekPick>().HasOne<Squad>().WithMany().HasForeignKey(p => p.SquadId);
+        b.Entity<SquadGameweekPick>().HasOne<Gameweek>().WithMany().HasForeignKey(p => p.GameweekId);
+        b.Entity<SquadGameweekPick>().HasOne<Player>().WithMany().HasForeignKey(p => p.PlayerId);
 
         b.Entity<Match>().HasOne<Gameweek>().WithMany().HasForeignKey(m => m.GameweekId);
         b.Entity<Match>().HasOne<Team>().WithMany().HasForeignKey(m => m.HomeTeamId).OnDelete(DeleteBehavior.Restrict);

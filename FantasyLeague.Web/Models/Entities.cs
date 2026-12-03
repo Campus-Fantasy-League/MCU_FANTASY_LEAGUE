@@ -66,6 +66,15 @@ public class SquadPlayer
     public bool IsViceCaptain { get; set; }
 }
 
+public class SquadGameweekPick
+{
+    public int SquadId { get; set; }
+    public int GameweekId { get; set; }
+    public int PlayerId { get; set; }
+    public bool IsCaptain { get; set; }
+    public bool IsViceCaptain { get; set; }
+}
+
 public class PlayerPoints
 {
     public int Id { get; set; }

@@ -35,12 +35,18 @@ Open http://localhost:5080. Tables and demo data (5 teams, 50 players) are creat
 ### 4. Try it
 Sign up, open **My Squad**, pick 15 players (watch the counters at the top), choose a captain
 and vice-captain, save, then check the **Leaderboard**.
+Each save updates your picks for gameweeks whose deadline has not passed. Picks for closed
+gameweeks stay fixed, so later squad changes cannot alter past scores.
+On an existing database, the first startup uses each saved squad as the baseline for weeks
+that predate this change; earlier squad selections cannot be recovered.
 
 ### 5. Test
 ```
 dotnet test FantasyLeague.Tests
 cd stats-service && pip install -r requirements-dev.txt && pytest
 ```
+On Windows, run `py -m pip install -r requirements-dev.txt` and `py -m pytest` from
+`stats-service/` if the `python` command is unavailable.
 
 ## Deploy for free (Render)
 1. Push this repo to GitHub.

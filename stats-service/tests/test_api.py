@@ -29,3 +29,9 @@ def test_clean_endpoint_drops_bad_rows():
     ]
     r = client.post("/players/clean", json=rows)
     assert len(r.json()) == 1
+
+
+def test_clean_endpoint_accepts_empty_list():
+    r = client.post("/players/clean", json=[])
+    assert r.status_code == 200
+    assert r.json() == []

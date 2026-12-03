@@ -43,18 +43,21 @@ public class SquadController : Controller
     public async Task<IActionResult> Save(SquadForm form)
     {
         var userId = _users.GetUserId(User)!;
-        var ids = form.PlayerIds;
+        var ids = form.PlayerIds?.Distinct().ToList() ?? new List<int>();
 
         var players = await _db.Players.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync();
         var picks = players.Select(p => new SquadPick(p.Id, p.TeamId, p.Position, p.Price)).ToList();
 
         var errors = _validator.Validate(picks, form.CaptainId, form.ViceCaptainId).ToList();
+        if (ids.Count != players.Count)
+            errors.Add("One or more selected players no longer exist.");
         if (string.IsNullOrWhiteSpace(form.TeamName))
             errors.Add("Give your team a name.");
 
         if (errors.Count > 0)
             return View("Index", await BuildModel(form.TeamName, ids, form.CaptainId, form.ViceCaptainId, errors));
 
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         var squad = await _db.Squads.Include(s => s.Players).FirstOrDefaultAsync(s => s.UserId == userId);
         if (squad == null)
         {
@@ -67,6 +70,15 @@ public class SquadController : Controller
             _db.SquadPlayers.RemoveRange(squad.Players);
         await _db.SaveChangesAsync();
 
+        var openGameweekIds = await _db.Gameweeks
+            .Where(g => g.Deadline > DateTime.UtcNow)
+            .Select(g => g.Id).ToListAsync();
+        var previousPicks = await _db.SquadGameweekPicks
+            .Where(p => p.SquadId == squad.Id && openGameweekIds.Contains(p.GameweekId))
+            .ToListAsync();
+        _db.SquadGameweekPicks.RemoveRange(previousPicks);
+        await _db.SaveChangesAsync();
+
         _db.SquadPlayers.AddRange(ids.Select(id => new SquadPlayer
         {
             SquadId = squad.Id,
@@ -74,7 +86,16 @@ public class SquadController : Controller
             IsCaptain = id == form.CaptainId,
             IsViceCaptain = id == form.ViceCaptainId
         }));
+        _db.SquadGameweekPicks.AddRange(openGameweekIds.SelectMany(gameweekId => ids.Select(id => new SquadGameweekPick
+        {
+            SquadId = squad.Id,
+            GameweekId = gameweekId,
+            PlayerId = id,
+            IsCaptain = id == form.CaptainId,
+            IsViceCaptain = id == form.ViceCaptainId
+        })));
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         TempData["Success"] = "Squad saved!";
         return RedirectToAction(nameof(Index));

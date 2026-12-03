@@ -1,5 +1,5 @@
 <Project>
-  <!-- Run `dotnet --version`. If you are NOT on .NET 10, change these two values
+  <!-- Check the installed .NET SDK. If you are NOT on .NET 10, change these two values
        (for example net9.0 and 9.0.*). Nothing else needs to change. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

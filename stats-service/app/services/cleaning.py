@@ -10,6 +10,8 @@ POSITION_ALIASES = {
 
 
 def clean_players(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return pd.DataFrame(columns=["name", "team", "position", "price"])
     out = df.copy()
     out.columns = [c.strip().lower() for c in out.columns]
     out["name"] = out["name"].astype(str).str.strip()

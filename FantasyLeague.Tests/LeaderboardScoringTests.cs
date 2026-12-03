@@ -46,5 +46,7 @@ public class LeaderboardScoringTests
             .ToDictionary(id => (1, id), id => id == 2 ? 5 : 1);
         // GK 1 and DEF 3 are absent. GK 12 and DEF 13 replace them; vice 2 doubles.
         Assert.Equal(20, LeaderboardScoring.Total(picks, points, positions));
+        // Before every fixture finishes, those starters may still play later.
+        Assert.Equal(13, LeaderboardScoring.Total(picks, points, positions, new HashSet<int>()));
     }
 }

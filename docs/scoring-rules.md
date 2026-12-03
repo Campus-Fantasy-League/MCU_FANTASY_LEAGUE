@@ -27,6 +27,8 @@ does not appear, provided the resulting formation stays legal. Captain and
 vice-captain must start. Position slots are enforced using each player's stored
 fantasy position, including CF as a forward. Squad changes lock 90 minutes
 before the first scheduled fixture of the gameweek.
+Automatic substitutions and vice-captain fallback are applied after every
+fixture in the gameweek is marked played; earlier leaderboard totals are provisional.
 
 The app checks the public league feed on startup and every 30 minutes while the
 Render service is running. A sleeping free instance cannot poll until it wakes.

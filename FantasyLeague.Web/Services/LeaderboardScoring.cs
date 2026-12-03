@@ -7,13 +7,15 @@ public static class LeaderboardScoring
     public static int Total(
         IEnumerable<SquadGameweekPick> picks,
         IReadOnlyDictionary<(int GameweekId, int PlayerId), int> points,
-        IReadOnlyDictionary<int, Position> positions) =>
-        picks.GroupBy(p => p.GameweekId).Sum(week => ScoreWeek(week.ToList(), points, positions));
+        IReadOnlyDictionary<int, Position> positions,
+        IReadOnlySet<int>? finalizedGameweekIds = null) =>
+        picks.GroupBy(p => p.GameweekId).Sum(week => ScoreWeek(week.ToList(), points, positions,
+            finalizedGameweekIds == null || finalizedGameweekIds.Contains(week.Key)));
 
     // A points row means the player appeared, including a zero-point appearance.
     private static int ScoreWeek(List<SquadGameweekPick> picks,
         IReadOnlyDictionary<(int GameweekId, int PlayerId), int> points,
-        IReadOnlyDictionary<int, Position> positions)
+        IReadOnlyDictionary<int, Position> positions, bool isFinal)
     {
         var weekId = picks[0].GameweekId;
         bool Appeared(int id) => points.ContainsKey((weekId, id));
@@ -23,7 +25,7 @@ public static class LeaderboardScoring
         var bench = picks.Where(p => !p.IsStarter).OrderBy(p => p.BenchOrder).ToList();
         var missing = starters.Where(p => !Appeared(p.PlayerId)).ToList();
 
-        foreach (var absent in missing)
+        foreach (var absent in isFinal ? missing : [])
         {
             var absentPosition = positions.GetValueOrDefault(absent.PlayerId);
             var reserve = bench.FirstOrDefault(p => Appeared(p.PlayerId) &&
@@ -42,7 +44,7 @@ public static class LeaderboardScoring
         var captain = picks.FirstOrDefault(p => p.IsCaptain);
         var vice = picks.FirstOrDefault(p => p.IsViceCaptain);
         if (captain != null && active.Contains(captain)) total += Score(captain.PlayerId);
-        else if (vice != null && active.Contains(vice)) total += Score(vice.PlayerId);
+        else if (isFinal && vice != null && active.Contains(vice)) total += Score(vice.PlayerId);
         return total;
     }
 

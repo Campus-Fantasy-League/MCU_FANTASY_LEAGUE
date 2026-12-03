@@ -13,8 +13,30 @@ Change both together and update the unit tests.
 | Clean sheet (goalkeeper / defender) | 4 |
 | Yellow card | -1 |
 | Red card | -3 |
-| Captain | points x 2 |
+| Captain | points x 2 if they appear; otherwise the starting vice-captain doubles |
 
 ## Squad rules (defaults in `SquadRules`)
 Budget 100m, 15 players (2 GK, 5 DEF, 5 MID, 3 FWD), max 3 per team.
 Adjust to the real number of teams in the league.
+
+Pick 11 starters: exactly 1 goalkeeper, at least 3 defenders, 2 midfielders and
+1 forward. The four substitutes are one goalkeeper and three ordered outfield
+players. Only starters score; an appearing substitute replaces a starter who
+does not appear, provided the resulting formation stays legal. Captain and
+vice-captain must start. Position slots are enforced using each player's stored
+fantasy position, including CF as a forward. Squad changes lock 90 minutes
+before the first scheduled fixture of the gameweek.
+
+Nexliga played-match lineups, substitutions, goals, penalties, assists, cards,
+and final scores generate fantasy points when the roster is synced. Goalkeeper
+and defender clean sheets require an estimated 60 minutes on the pitch from
+the published substitution events. Own goals cost two points. Nexliga does not
+expose the full FPL event feed (verified minutes, saves, bonus points, etc.),
+so those categories are not included. A `PlayerPoints` row indicates an
+appearance, including a zero-point appearance.
+
+The initial 15-player squad can be changed freely before its first deadline.
+After that, one free transfer is granted per gameweek; unused transfers roll
+over up to five. Each transfer beyond the allowance costs four points in that
+gameweek. A transfer is a new player added to the saved squad. Once committed,
+its cost remains even if the manager changes the squad again before the deadline.

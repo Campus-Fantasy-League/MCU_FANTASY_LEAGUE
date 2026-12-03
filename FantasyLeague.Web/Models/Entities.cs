@@ -71,6 +71,8 @@ public class SquadPlayer
     public Player? Player { get; set; }
     public bool IsCaptain { get; set; }
     public bool IsViceCaptain { get; set; }
+    public bool IsStarter { get; set; }
+    public int? BenchOrder { get; set; }
 }
 
 public class SquadGameweekPick
@@ -80,6 +82,16 @@ public class SquadGameweekPick
     public int PlayerId { get; set; }
     public bool IsCaptain { get; set; }
     public bool IsViceCaptain { get; set; }
+    public bool IsStarter { get; set; }
+    public int? BenchOrder { get; set; }
+}
+
+public class SquadGameweekTransfer
+{
+    public int SquadId { get; set; }
+    public int GameweekId { get; set; }
+    public int TransfersUsed { get; set; }
+    public int HitPoints { get; set; }
 }
 
 public class PlayerPoints

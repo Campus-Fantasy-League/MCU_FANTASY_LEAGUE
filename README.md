@@ -35,9 +35,10 @@ The importer reads the public McU Allstar League feed from Nexliga and creates o
 teams and players. It maps wingers to fantasy midfielders, keeps existing player prices fixed,
 and marks missing source players unavailable without deleting historical squads. New players
 receive an initial 4.5–9.0 credit price based on position and smoothed match statistics.
-Run the same command again to refresh the roster. Match results and fantasy points are not
-imported yet. The sync creates gameweek deadlines only where Nexliga has a published kickoff
-time; later weeks stay unset until their fixtures are scheduled.
+Run the same command again to refresh the roster and fantasy points from played match
+lineups and events. The sync creates gameweek deadlines 90 minutes before the first
+published kickoff; later weeks stay unset until their fixtures are scheduled. Nexliga
+does not publish all FPL scoring categories; see `docs/scoring-rules.md`.
 
 To save a full source snapshot of the league page and feed, set `CONTEXT_DEV_API_KEY` in the
 ignored root `.env` file (or a process environment variable), then run:
@@ -66,10 +67,13 @@ Open http://localhost:5080. Tables are created automatically on first run. To us
 fictional demo roster instead, set `SeedDemoData=true` before starting an empty database.
 
 ### 5. Try it
-Sign up, open **My Squad**, pick 15 players (watch the counters at the top), choose a captain
-and vice-captain, save, then check the **Leaderboard**.
+Sign up, open **My Squad**, pick 15 players (2 goalkeepers, 5 defenders, 5 midfielders,
+3 forwards), set a legal starting XI and bench order, choose a starting captain and
+vice-captain, save before the gameweek deadline, then check the **Leaderboard**.
 Each save updates your picks for gameweeks whose deadline has not passed. Picks for closed
 gameweeks stay fixed, so later squad changes cannot alter past scores.
+After your first deadline, one free transfer is available per gameweek. Unused free
+transfers roll up to five; each extra transfer costs four leaderboard points.
 On an existing database, the first startup uses each saved squad as the baseline for weeks
 that predate this change; earlier squad selections cannot be recovered.
 
@@ -80,6 +84,8 @@ cd stats-service && pip install -r requirements-dev.txt && pytest
 ```
 On Windows, run `py -m pip install -r requirements-dev.txt` and `py -m pytest` from
 `stats-service/` if the `python` command is unavailable.
+For a disposable test database, `py scripts/live_squad_smoke.py` exercises
+registration, a valid squad save, and rejection of a forward in the reserve GK slot.
 
 ## Deploy for free (Render)
 1. Push this repo to GitHub.

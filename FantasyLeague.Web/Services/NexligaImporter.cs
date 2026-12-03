@@ -16,7 +16,7 @@ public static class NexligaPlayerRules
         "Centre Back" or "Left Back" or "Right Back" => Position.Defender,
         "Defensive Midfielder" or "Central Midfielder" or "Attacking Midfielder" or
             "Left Winger" or "Right Winger" => Position.Midfielder,
-        "Striker" or "Second Striker" => Position.Forward,
+        "Striker" or "Second Striker" or "Centre Forward" or "Center Forward" or "CF" => Position.Forward,
         _ => throw new InvalidOperationException($"Unmapped Nexliga position: {sourcePosition}")
     };
 
@@ -103,7 +103,7 @@ public sealed class NexligaImporter
             .Select(m => new { m.Matchweek, Kickoff = m.ParsedKickoff })
             .Where(m => m.Matchweek > 0 && m.Kickoff.HasValue)
             .GroupBy(m => m.Matchweek)
-            .Select(g => new { Number = g.Key, Deadline = g.Min(m => m.Kickoff!.Value.UtcDateTime) });
+            .Select(g => new { Number = g.Key, Deadline = g.Min(m => m.Kickoff!.Value.UtcDateTime).AddMinutes(-90) });
         foreach (var week in datedWeeks)
         {
             if (!existingGameweeks.TryGetValue(week.Number, out var gameweek))
@@ -167,6 +167,41 @@ public sealed class NexligaImporter
             player.IsActive = false;
 
         await _db.SaveChangesAsync(cancellationToken);
+        var gameweeks = await _db.Gameweeks.ToDictionaryAsync(g => g.Number, cancellationToken);
+        var sourceWeekIds = response.League.Matches.Where(m => m.Status == "played")
+            .Select(m => m.Matchweek).Where(gameweeks.ContainsKey)
+            .Select(number => gameweeks[number].Id).Distinct().ToList();
+        var sourcePlayerIds = existingPlayers.Values.Select(p => p.Id).ToList();
+        var priorPoints = await _db.PlayerPoints
+            .Where(p => sourceWeekIds.Contains(p.GameweekId) && sourcePlayerIds.Contains(p.PlayerId))
+            .ToListAsync(cancellationToken);
+        _db.PlayerPoints.RemoveRange(priorPoints);
+        var scored = new Dictionary<(int GameweekId, int PlayerId), int>();
+        foreach (var match in response.League.Matches.Where(m => m.Status == "played" &&
+                     m.HomeScore.HasValue && m.AwayScore.HasValue && gameweeks.ContainsKey(m.Matchweek)))
+        {
+            var participants = match.Squads.SelectMany(squad =>
+                squad.Value.Starting.Select(p => (Id: p.Id, Team: squad.Key, Started: true))
+                    .Concat(squad.Value.Bench.Select(p => (Id: p.Id, Team: squad.Key, Started: false))))
+                .Where(p => existingPlayers.ContainsKey(p.Id))
+                .Select(p => new SourceMatchPlayer(p.Id, p.Team, existingPlayers[p.Id].Position, p.Started));
+            var events = match.Goals.Select(e => new SourceMatchEvent(e.EventType, e.PlayerId,
+                e.RelatedPlayerId, e.AssistPlayerId, e.Minute));
+            var matchPoints = NexligaMatchScoring.Calculate(participants, events,
+                match.HomeTeamId, match.AwayTeamId,
+                match.HomeScore.GetValueOrDefault(), match.AwayScore.GetValueOrDefault());
+            foreach (var (externalId, score) in matchPoints)
+            {
+                var key = (gameweeks[match.Matchweek].Id, existingPlayers[externalId].Id);
+                scored[key] = scored.GetValueOrDefault(key) + score;
+            }
+        }
+        await _db.SaveChangesAsync(cancellationToken);
+        _db.PlayerPoints.AddRange(scored.Select(p => new PlayerPoints
+        {
+            GameweekId = p.Key.GameweekId, PlayerId = p.Key.PlayerId, Points = p.Value
+        }));
+        await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new NexligaImportResult(sourceTeams.Count, seenIds.Count);
     }
@@ -185,11 +220,46 @@ public sealed class NexligaImporter
     private sealed class NexligaMatch
     {
         public int Matchweek { get; set; }
+        public string Status { get; set; } = string.Empty;
+        [JsonPropertyName("home_team_id")]
+        public string HomeTeamId { get; set; } = string.Empty;
+        [JsonPropertyName("away_team_id")]
+        public string AwayTeamId { get; set; } = string.Empty;
+        [JsonPropertyName("home_score")]
+        public int? HomeScore { get; set; }
+        [JsonPropertyName("away_score")]
+        public int? AwayScore { get; set; }
+        public List<NexligaEvent> Goals { get; set; } = new();
+        public Dictionary<string, NexligaSquad> Squads { get; set; } = new();
         [JsonPropertyName("kickoff_at")]
         public string? KickoffAt { get; set; }
         [JsonIgnore]
         public DateTimeOffset? ParsedKickoff => DateTimeOffset.TryParse(KickoffAt,
             CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var result) ? result : null;
+    }
+
+    private sealed class NexligaSquad
+    {
+        public List<NexligaMatchPlayer> Starting { get; set; } = new();
+        public List<NexligaMatchPlayer> Bench { get; set; } = new();
+    }
+
+    private sealed class NexligaMatchPlayer
+    {
+        public string Id { get; set; } = string.Empty;
+    }
+
+    private sealed class NexligaEvent
+    {
+        [JsonPropertyName("event_type")]
+        public string EventType { get; set; } = string.Empty;
+        [JsonPropertyName("player_id")]
+        public string? PlayerId { get; set; }
+        [JsonPropertyName("related_player_id")]
+        public string? RelatedPlayerId { get; set; }
+        [JsonPropertyName("assist_player_id")]
+        public string? AssistPlayerId { get; set; }
+        public int Minute { get; set; }
     }
 
     private sealed class NexligaTeam

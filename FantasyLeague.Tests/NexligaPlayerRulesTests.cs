@@ -17,6 +17,8 @@ public class NexligaPlayerRulesTests
     [InlineData("Right Winger", Position.Midfielder)]
     [InlineData("Striker", Position.Forward)]
     [InlineData("Second Striker", Position.Forward)]
+    [InlineData("CF", Position.Forward)]
+    [InlineData("Centre Forward", Position.Forward)]
     public void Maps_every_source_position(string source, Position expected)
     {
         Assert.Equal(expected, NexligaPlayerRules.MapPosition(source));

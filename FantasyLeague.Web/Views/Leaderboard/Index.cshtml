@@ -2,11 +2,10 @@
 @{
     ViewData["Title"] = "Rankings";
 }
-<section class="ranking-header"><div><p class="eyebrow">THE FANTASY TABLE</p><h1>Chase the top spot.</h1><p>Fantasy manager rankings from your selected players and captain.</p></div></section>
-<div class="ranking-lead"><div><h2>Every point counts.</h2><p>Build a squad, follow the league, and see where you stand.</p></div><span class="panel-tag">@Model.Count managers</span></div>
+<section class="ranking-header"><div><h1>Rankings</h1><p>Fantasy teams ranked by gameweek points.</p></div><span class="manager-count">@Model.Count managers</span></section>
 @if (Model.Count == 0)
 {
-    <div class="empty-panel"><h2>The table is waiting.</h2><p>No fantasy squads yet. Be the first manager on the board.</p><a asp-controller="Squad" asp-action="Index" class="button button-accent">Build your squad</a></div>
+    <div class="empty-panel"><h2>No teams yet</h2><p>The rankings will appear when someone saves a squad.</p><a asp-controller="Squad" asp-action="Index" class="button button-accent">Pick your team</a></div>
 }
 else
 {

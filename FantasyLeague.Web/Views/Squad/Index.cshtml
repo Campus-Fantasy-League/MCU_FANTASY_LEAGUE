@@ -6,12 +6,15 @@
     var teams = Model.Players.Select(p => p.Team).Where(t => t != null).DistinctBy(t => t!.Id).OrderBy(t => t!.Name).ToList();
 }
 <section class="page-intro">
-    <div><p class="eyebrow">THE GAME STARTS HERE</p><h1>Build your squad.</h1><p>Make every selection count. All 15 players score, and your captain earns double points.</p></div>
-    <span class="page-intro-mark" aria-hidden="true">✦</span>
+    <div><h1>My squad</h1><p>Pick 15 players, then choose your starting XI, captain and substitutes.</p></div>
 </section>
 @if (Model.NextDeadline.HasValue)
 {
     <div class="deadline-banner"><span aria-hidden="true">◷</span> Next squad deadline: <strong>@Model.NextDeadline.Value.AddHours(1).ToString("ddd, d MMM yyyy · HH:mm", inv) WAT</strong></div>
+}
+@if (Model.FreeTransfers.HasValue && Model.NextDeadline.HasValue)
+{
+    <div class="transfer-banner" role="status">Transfers for this gameweek: <strong>@Model.FreeTransfers free</strong> · <span id="transfer-preview">@Model.TransfersUsed used, @Model.HitPoints point hit</span>. Extra transfers cost 4 points each.</div>
 }
 
 @if (TempData["Success"] != null)
@@ -24,9 +27,12 @@
 }
 
 <form id="squad-form" asp-action="Save" method="post" data-budget="@Model.Rules.Budget.ToString(inv)" data-size="@Model.Rules.SquadSize" data-max-team="@Model.Rules.MaxPerTeam"
-      data-limit-goalkeeper="@Model.Rules.Goalkeepers" data-limit-defender="@Model.Rules.Defenders" data-limit-midfielder="@Model.Rules.Midfielders" data-limit-forward="@Model.Rules.Forwards">
+      data-limit-goalkeeper="@Model.Rules.Goalkeepers" data-limit-defender="@Model.Rules.Defenders" data-limit-midfielder="@Model.Rules.Midfielders" data-limit-forward="@Model.Rules.Forwards"
+      data-starters="@string.Join(',', Model.StartingIds)" data-bench="@string.Join(',', Model.BenchIds)"
+      data-original="@string.Join(',', Model.OriginalIds)" data-free-transfers="@Model.FreeTransfers" data-transfers-used="@Model.TransfersUsed">
     <input type="hidden" name="CaptainId" id="captain-id" value="@Model.CaptainId" />
     <input type="hidden" name="ViceCaptainId" id="vice-id" value="@Model.ViceCaptainId" />
+    <div id="lineup-inputs"></div>
     <div class="squad-summary" aria-label="Squad totals">
         <div><span>PLAYERS SELECTED</span><strong><span id="count">0</span><small>/ @Model.Rules.SquadSize</small></strong></div>
         <div><span>CREDITS SPENT</span><strong id="spent">0.0</strong></div>
@@ -36,21 +42,22 @@
 
     <div class="squad-layout">
         <section class="pitch-panel" aria-label="Selected squad">
-            <div class="panel-heading"><div><p class="eyebrow">YOUR SELECTION</p><h2>Squad view</h2></div><span class="panel-tag">15-player squad</span></div>
+            <div class="panel-heading"><div><h2>Starting XI</h2></div><span class="panel-tag"><span id="starter-count">0</span> / 11 starters</span></div>
             <div class="pitch-surface">
                 <div class="pitch-center-circle" aria-hidden="true"></div>
                 <div class="pitch-penalty pitch-penalty-top" aria-hidden="true"></div>
                 <div class="pitch-penalty pitch-penalty-bottom" aria-hidden="true"></div>
-                <div class="pitch-position-line"><div class="pitch-line-label">FORWARDS <span id="c-Forward">0</span>/@Model.Rules.Forwards</div><div class="pitch-line-players" data-pitch-position="Forward"></div></div>
-                <div class="pitch-position-line"><div class="pitch-line-label">MIDFIELDERS <span id="c-Midfielder">0</span>/@Model.Rules.Midfielders</div><div class="pitch-line-players" data-pitch-position="Midfielder"></div></div>
-                <div class="pitch-position-line"><div class="pitch-line-label">DEFENDERS <span id="c-Defender">0</span>/@Model.Rules.Defenders</div><div class="pitch-line-players" data-pitch-position="Defender"></div></div>
-                <div class="pitch-position-line"><div class="pitch-line-label">GOALKEEPERS <span id="c-Goalkeeper">0</span>/@Model.Rules.Goalkeepers</div><div class="pitch-line-players" data-pitch-position="Goalkeeper"></div></div>
+                <div class="pitch-position-line"><div class="pitch-line-label">FORWARDS <span id="c-Forward">0</span></div><div class="pitch-line-players" data-pitch-position="Forward"></div></div>
+                <div class="pitch-position-line"><div class="pitch-line-label">MIDFIELDERS <span id="c-Midfielder">0</span></div><div class="pitch-line-players" data-pitch-position="Midfielder"></div></div>
+                <div class="pitch-position-line"><div class="pitch-line-label">DEFENDERS <span id="c-Defender">0</span></div><div class="pitch-line-players" data-pitch-position="Defender"></div></div>
+                <div class="pitch-position-line"><div class="pitch-line-label">GOALKEEPER <span id="c-Goalkeeper">0</span></div><div class="pitch-line-players" data-pitch-position="Goalkeeper"></div></div>
             </div>
-            <p class="pitch-help">Select a player on the right. Use the C and V buttons here to choose your captain and vice-captain.</p>
+            <div class="bench-panel"><strong>SUBSTITUTES</strong><p>Goalkeeper stays in the keeper slot. Rank the three outfield substitutes from first to third.</p><div id="bench-players" class="bench-players"></div></div>
+            <p class="pitch-help">Choose starters and substitutes with the Start and Bench buttons. C and V must be starters. Formation: 1 GK, at least 3 DEF, 2 MID and 1 FWD.</p>
         </section>
 
         <section class="selection-panel" aria-label="Available players">
-            <div class="panel-heading"><div><p class="eyebrow">PLAYER MARKET</p><h2>Find your players</h2></div><span class="panel-tag"><span id="visible-count">@Model.Players.Count</span> shown</span></div>
+            <div class="panel-heading"><div><h2>Player list</h2></div><span class="panel-tag"><span id="visible-count">@Model.Players.Count</span> shown</span></div>
             <div class="team-name-field"><label for="TeamName">Your fantasy team name</label><input id="TeamName" name="TeamName" value="@Model.TeamName" maxlength="40" placeholder="e.g. Allstar United" required /></div>
             <div class="player-filters">
                 <label class="search-wrap"><span class="sr-only">Search players</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 5 5"/></svg><input id="player-search" type="search" placeholder="Search player or team" autocomplete="off" /></label>

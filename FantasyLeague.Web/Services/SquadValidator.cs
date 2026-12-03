@@ -52,6 +52,37 @@ public class SquadValidator
         return errors;
     }
 
+    public IReadOnlyList<string> ValidateLineup(IReadOnlyCollection<SquadPick> picks,
+        IReadOnlyList<int> startingIds, IReadOnlyList<int> benchIds, int captainId, int viceCaptainId)
+    {
+        var errors = Validate(picks, captainId, viceCaptainId).ToList();
+        var byId = picks.GroupBy(p => p.PlayerId).ToDictionary(g => g.Key, g => g.First());
+        var starters = startingIds.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+        if (startingIds.Count != 11 || startingIds.Distinct().Count() != 11 || starters.Count != 11)
+            errors.Add("Choose exactly 11 distinct starters from your squad.");
+        if (benchIds.Count != 4 || benchIds.Distinct().Count() != 4 ||
+            benchIds.Any(id => !byId.ContainsKey(id)) || benchIds.Intersect(startingIds).Any() ||
+            startingIds.Concat(benchIds).Distinct().Count() != _rules.SquadSize)
+            errors.Add("Choose four distinct substitutes from your squad, without repeating starters.");
+        if (starters.Count == 11)
+        {
+            var counts = starters.GroupBy(p => p.Position).ToDictionary(g => g.Key, g => g.Count());
+            if (counts.GetValueOrDefault(Position.Goalkeeper) != 1 ||
+                counts.GetValueOrDefault(Position.Defender) < 3 ||
+                counts.GetValueOrDefault(Position.Midfielder) < 2 ||
+                counts.GetValueOrDefault(Position.Forward) < 1)
+                errors.Add("Starting XI needs 1 goalkeeper, at least 3 defenders, 2 midfielders and 1 forward.");
+        }
+        if (benchIds.Count == 4 && byId.ContainsKey(benchIds[0]) &&
+            byId[benchIds[0]].Position != Position.Goalkeeper)
+            errors.Add("The first substitute slot is reserved for a goalkeeper.");
+        if (benchIds.Skip(1).Any(id => byId.TryGetValue(id, out var p) && p.Position == Position.Goalkeeper))
+            errors.Add("Outfield substitute slots cannot hold a goalkeeper.");
+        if (!startingIds.Contains(captainId) || !startingIds.Contains(viceCaptainId))
+            errors.Add("Captain and vice-captain must both start.");
+        return errors;
+    }
+
     private static void CheckPosition(IEnumerable<SquadPick> picks, Position position, int required, List<string> errors)
     {
         var count = picks.Count(p => p.Position == position);

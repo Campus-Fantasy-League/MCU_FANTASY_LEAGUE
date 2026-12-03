@@ -67,6 +67,7 @@ builder.Services.AddSingleton<PointsCalculator>();
 builder.Services.AddSingleton(new SquadRules());
 builder.Services.AddSingleton<SquadValidator>();
 builder.Services.AddHttpClient<NexligaImporter>(client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHostedService<LeagueSyncService>();
 
 builder.Services.AddControllersWithViews();
 
@@ -86,10 +87,20 @@ using (var scope = app.Services.CreateScope())
             "PlayerId" integer NOT NULL REFERENCES "Players" ("Id") ON DELETE CASCADE,
             "IsCaptain" boolean NOT NULL,
             "IsViceCaptain" boolean NOT NULL,
+            "IsStarter" boolean NOT NULL DEFAULT false,
+            "BenchOrder" integer,
             CONSTRAINT "PK_SquadGameweekPicks" PRIMARY KEY ("SquadId", "GameweekId", "PlayerId")
         );
         CREATE INDEX IF NOT EXISTS "IX_SquadGameweekPicks_GameweekId" ON "SquadGameweekPicks" ("GameweekId");
         CREATE INDEX IF NOT EXISTS "IX_SquadGameweekPicks_PlayerId" ON "SquadGameweekPicks" ("PlayerId");
+        CREATE TABLE IF NOT EXISTS "SquadGameweekTransfers" (
+            "SquadId" integer NOT NULL REFERENCES "Squads" ("Id") ON DELETE CASCADE,
+            "GameweekId" integer NOT NULL REFERENCES "Gameweeks" ("Id") ON DELETE CASCADE,
+            "TransfersUsed" integer NOT NULL DEFAULT 0,
+            "HitPoints" integer NOT NULL DEFAULT 0,
+            CONSTRAINT "PK_SquadGameweekTransfers" PRIMARY KEY ("SquadId", "GameweekId")
+        );
+        CREATE INDEX IF NOT EXISTS "IX_SquadGameweekTransfers_GameweekId" ON "SquadGameweekTransfers" ("GameweekId");
         ALTER TABLE "Teams" ADD COLUMN IF NOT EXISTS "ExternalId" text;
         ALTER TABLE "Teams" ADD COLUMN IF NOT EXISTS "ShortName" text NOT NULL DEFAULT '';
         ALTER TABLE "Teams" ADD COLUMN IF NOT EXISTS "Color" text NOT NULL DEFAULT '#28c7be';
@@ -97,6 +108,10 @@ using (var scope = app.Services.CreateScope())
         ALTER TABLE "Players" ADD COLUMN IF NOT EXISTS "SourcePosition" text NOT NULL DEFAULT '';
         ALTER TABLE "Players" ADD COLUMN IF NOT EXISTS "ShirtNumber" integer;
         ALTER TABLE "Players" ADD COLUMN IF NOT EXISTS "IsActive" boolean NOT NULL DEFAULT true;
+        ALTER TABLE "SquadPlayers" ADD COLUMN IF NOT EXISTS "IsStarter" boolean NOT NULL DEFAULT false;
+        ALTER TABLE "SquadPlayers" ADD COLUMN IF NOT EXISTS "BenchOrder" integer;
+        ALTER TABLE "SquadGameweekPicks" ADD COLUMN IF NOT EXISTS "IsStarter" boolean NOT NULL DEFAULT false;
+        ALTER TABLE "SquadGameweekPicks" ADD COLUMN IF NOT EXISTS "BenchOrder" integer;
         CREATE UNIQUE INDEX IF NOT EXISTS "IX_Teams_ExternalId" ON "Teams" ("ExternalId");
         CREATE UNIQUE INDEX IF NOT EXISTS "IX_Players_ExternalId" ON "Players" ("ExternalId");
         """);
@@ -115,6 +130,7 @@ using (var scope = app.Services.CreateScope())
         else
             result = await importer.SyncAsync();
         Console.WriteLine($"Nexliga sync complete: {result.Teams} teams, {result.Players} players.");
+        await GameweekSnapshotBackfill.RunAsync(db);
         return;
     }
     if (app.Configuration.GetValue<bool>("SeedDemoData"))

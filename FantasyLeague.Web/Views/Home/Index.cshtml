@@ -1,49 +1,51 @@
+@using System.Globalization
 @model HomeViewModel
 @{
     ViewData["Title"] = "Home";
+    var inv = CultureInfo.InvariantCulture;
 }
 <section class="home-hero">
-    <div class="hero-glow hero-glow-one"></div>
-    <div class="hero-glow hero-glow-two"></div>
     <div class="home-hero-content">
-        <p class="eyebrow eyebrow-light"><span class="eyebrow-line"></span> THE CAMPUS GAME, YOUR WAY</p>
-        <h1>Every match<br />is <em>your moment.</em></h1>
-        <p class="hero-description">Build your fantasy squad from the McU Allstar League. Back your players, pick your captain, and chase the top spot each gameweek.</p>
+        <p class="season-label">MCU ALLSTAR FANTASY @(Model.NextGameweekNumber.HasValue ? $"/ GAMEWEEK {Model.NextGameweekNumber}" : "")</p>
+        <h1>Build your squad.<br />Pick your XI.</h1>
+        <p class="hero-description">Choose players from the McU Allstar League. Set a captain before the deadline. Your points come from their performances on the pitch.</p>
         <div class="hero-actions">
-            <a asp-controller="Squad" asp-action="Index" class="button button-accent">Build my squad</a>
-            <a asp-controller="Players" asp-action="Index" class="button button-outline-light">Explore players</a>
+            <a asp-controller="Squad" asp-action="Index" class="button button-accent">Pick your team</a>
+            <a asp-controller="Players" asp-action="Index" class="text-link text-link-light">Browse players <span aria-hidden="true">→</span></a>
         </div>
-        <div class="hero-data">
-            <div><strong>@Model.TeamCount</strong><span>league teams</span></div>
-            <div><strong>@Model.PlayerCount</strong><span>available players</span></div>
-            <div><strong>15</strong><span>players in your squad</span></div>
-        </div>
+        @if (Model.NextDeadline.HasValue)
+        {
+            <p class="hero-deadline">Gameweek @Model.NextGameweekNumber deadline <strong>@Model.NextDeadline.Value.AddHours(1).ToString("ddd d MMM, HH:mm", inv) WAT</strong></p>
+        }
     </div>
-    <div class="hero-visual" aria-hidden="true">
-        <div class="hero-pitch">
-            <div class="hero-pitch-circle"></div>
-            <div class="hero-player hero-player-one"><span>GK</span><strong>01</strong></div>
-            <div class="hero-player hero-player-two"><span>DEF</span><strong>04</strong></div>
-            <div class="hero-player hero-player-three"><span>MID</span><strong>08</strong></div>
-            <div class="hero-player hero-player-four"><span>FWD</span><strong>09</strong></div>
-        </div>
-        <div class="hero-visual-label"><span class="live-dot"></span> YOUR NEXT GAMEWEEK STARTS HERE</div>
-    </div>
+    <aside class="hero-rules" aria-label="Squad rules">
+        <h2>The squad</h2>
+        <dl>
+            <div><dt>15</dt><dd>players to buy</dd></div>
+            <div><dt>11</dt><dd>players to start</dd></div>
+            <div><dt>100</dt><dd>credits to spend</dd></div>
+            <div><dt>3</dt><dd>maximum from one club</dd></div>
+        </dl>
+        <p>Choose a captain and rank your bench before each gameweek.</p>
+    </aside>
 </section>
 
-<section class="home-section">
-    <div class="section-heading">
-        <div><p class="eyebrow">THE PLAYBOOK</p><h2>Make every pick count.</h2></div>
-        <p>Everything you need to turn real matchday moments into fantasy points.</p>
-    </div>
-    <div class="feature-grid">
-        <article class="feature-card"><span class="feature-icon" aria-hidden="true">✦</span><h3>Scout the league</h3><p>Browse real players by team, position and price. Find the names to build around.</p><a asp-controller="Players" asp-action="Index">View players</a></article>
-        <article class="feature-card"><span class="feature-icon" aria-hidden="true">▦</span><h3>Shape your squad</h3><p>Stay within your 100 credit budget, choose 15 players, and make your captain call.</p><a asp-controller="Squad" asp-action="Index">Pick your squad</a></article>
-        <article class="feature-card"><span class="feature-icon" aria-hidden="true">★</span><h3>Climb the rankings</h3><p>Save your squad, then follow your position as verified gameweek points are recorded.</p><a asp-controller="Leaderboard" asp-action="Index">See rankings</a></article>
-    </div>
+<section class="home-roster" aria-label="League roster">
+    <div><strong>@Model.TeamCount</strong><span>clubs in the league</span></div>
+    <div><strong>@Model.PlayerCount</strong><span>players available</span></div>
+    <a asp-controller="Players" asp-action="Index" class="text-link">See all players <span aria-hidden="true">→</span></a>
 </section>
 
-<section class="source-banner">
-    <div><p class="eyebrow">REAL LEAGUE. REAL PLAYERS.</p><h2>@(Model.HasLiveRoster ? "Powered by the McU Allstar roster." : "The real roster is coming in.")</h2><p>Fixtures, results and the official league table live on Nexliga.</p></div>
-    <a href="https://nexliga.onrender.com/leagues/mcu-allstar-league" target="_blank" rel="noopener noreferrer" class="button button-dark">Explore the league</a>
+<section class="home-how">
+    <div><h2>How to play</h2><p>Three decisions before kickoff.</p></div>
+    <ol>
+        <li><strong>Buy 15 players</strong><span>Stay within 100 credits and pick no more than three from one club.</span></li>
+        <li><strong>Name your starting XI</strong><span>Choose a legal formation, set your captain and order the substitutes.</span></li>
+        <li><strong>Follow the gameweek</strong><span>Match performances decide your points and league position.</span></li>
+    </ol>
+</section>
+
+<section class="league-link">
+    <p>For fixtures, results and the league table, go to the match organiser's site.</p>
+    <a href="https://nexliga.onrender.com/leagues/mcu-allstar-league" target="_blank" rel="noopener noreferrer" class="button button-dark">View the league <span aria-hidden="true">↗</span></a>
 </section>

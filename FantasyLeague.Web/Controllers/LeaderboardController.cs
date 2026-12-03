@@ -19,14 +19,20 @@ public class LeaderboardController : Controller
         var points = (await _db.PlayerPoints.AsNoTracking().ToListAsync())
             .ToDictionary(p => (p.GameweekId, p.PlayerId), p => p.Points);
         var picks = await _db.SquadGameweekPicks.AsNoTracking().ToListAsync();
+        var positions = await _db.Players.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Position);
+        var closedWeekIds = await _db.Gameweeks.AsNoTracking()
+            .Where(g => g.Deadline <= DateTime.UtcNow).Select(g => g.Id).ToListAsync();
+        var hits = (await _db.SquadGameweekTransfers.AsNoTracking()
+            .Where(t => closedWeekIds.Contains(t.GameweekId)).ToListAsync())
+            .GroupBy(t => t.SquadId).ToDictionary(g => g.Key, g => g.Sum(t => t.HitPoints));
         var picksBySquad = picks.GroupBy(p => p.SquadId)
             .ToDictionary(g => g.Key, g => g.AsEnumerable());
 
-        // Captain's points count double.
         var rows = squads
             .Select(s => new LeaderboardRow(
                 s.TeamName,
-                LeaderboardScoring.Total(picksBySquad.GetValueOrDefault(s.Id) ?? [], points)))
+                LeaderboardScoring.Total(picksBySquad.GetValueOrDefault(s.Id) ?? [], points, positions)
+                    - hits.GetValueOrDefault(s.Id)))
             .OrderByDescending(r => r.Points)
             .ToList();
 

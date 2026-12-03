@@ -2,24 +2,19 @@
 @{
     ViewData["Title"] = "Sign up";
 }
-<div class="max-w-sm mx-auto bg-white rounded shadow-sm p-6">
-    <h1 class="text-2xl font-bold text-brand mb-4">Create your account</h1>
-    <form asp-action="Register" method="post" class="space-y-4">
-        <div asp-validation-summary="All" class="text-red-600 text-sm"></div>
-        <div>
-            <label asp-for="Email" class="block text-sm font-medium"></label>
-            <input asp-for="Email" class="w-full border rounded px-3 py-2" autocomplete="email" />
-        </div>
-        <div>
-            <label asp-for="Password" class="block text-sm font-medium"></label>
-            <input asp-for="Password" class="w-full border rounded px-3 py-2" autocomplete="new-password" />
-            <p class="text-xs text-slate-500 mt-1">At least 6 characters.</p>
-        </div>
-        <div>
-            <label asp-for="ConfirmPassword" class="block text-sm font-medium"></label>
-            <input asp-for="ConfirmPassword" class="w-full border rounded px-3 py-2" autocomplete="new-password" />
-        </div>
-        <button type="submit" class="w-full bg-brand text-white py-2 rounded font-medium">Sign up</button>
+<section class="auth-panel">
+    <h1>Create an account</h1>
+    <p>Save your team and join the rankings.</p>
+    <form asp-action="Register" method="post">
+        <div asp-validation-summary="All" class="form-errors"></div>
+        <label asp-for="Email"></label>
+        <input asp-for="Email" autocomplete="email" />
+        <label asp-for="Password"></label>
+        <input asp-for="Password" autocomplete="new-password" />
+        <small>Use at least six characters.</small>
+        <label asp-for="ConfirmPassword"></label>
+        <input asp-for="ConfirmPassword" autocomplete="new-password" />
+        <button type="submit" class="button button-accent">Create account</button>
     </form>
-    <p class="text-sm mt-4">Already registered? <a asp-action="Login" class="text-brand underline">Log in</a></p>
-</div>
+    <p>Already registered? <a asp-action="Login">Log in</a></p>
+</section>

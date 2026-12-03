@@ -3,8 +3,8 @@
 An independent fantasy football game for the McU Allstar League. Team and player data comes
 from the public Nexliga league feed; no McPherson University branding is used.
 
-**Stack:** ASP.NET Core MVC (C#) + Razor views + Tailwind (CDN) + plain JavaScript,
-PostgreSQL on Neon, hosted on Render. Python (`stats-service/`) comes later.
+**Stack:** ASP.NET Core MVC (C#), Razor views, custom CSS, plain JavaScript,
+PostgreSQL on Neon, hosted on Render. Python (`stats-service/`) is a separate service.
 
 ```
 FantasyLeague.Web/     the whole website (Controllers, Views, Models, Data, Services, wwwroot)
@@ -35,8 +35,8 @@ The importer reads the public McU Allstar League feed from Nexliga and creates o
 teams and players. It maps wingers to fantasy midfielders, keeps existing player prices fixed,
 and marks missing source players unavailable without deleting historical squads. New players
 receive an initial 4.5–9.0 credit price based on position and smoothed match statistics.
-Run the same command again to refresh the roster and fantasy points from played match
-lineups and events. The sync creates gameweek deadlines 90 minutes before the first
+The running web app refreshes the roster and fantasy points every 30 minutes. The command
+also supports a one-time refresh. Sync creates gameweek deadlines 90 minutes before the first
 published kickoff; later weeks stay unset until their fixtures are scheduled. Nexliga
 does not publish all FPL scoring categories; see `docs/scoring-rules.md`.
 
@@ -92,7 +92,7 @@ registration, a valid squad save, and rejection of a forward in the reserve GK s
 2. On https://render.com: New > Web Service > connect the repo.
 3. Runtime: **Docker**. Plan: **Free**. (Render builds the Dockerfile for you.)
 4. Add environment variables: `DATABASE_URL` = your Neon string, `SeedDemoData` = `false`.
-5. Run the Nexliga import command against that database before opening registrations.
+5. The app imports the league feed on startup and refreshes it every 30 minutes.
 6. Deploy. Every push to `main` redeploys.
 
 Notes: the free service sleeps after ~15 minutes idle (first visit takes ~50 seconds to wake),
@@ -100,11 +100,9 @@ and users get logged out after a redeploy. Cloudflare can be added later in fron
 free custom domain and HTTPS, but it cannot host the app itself.
 
 ## Team workflow
-Never push to `main`. Create `feature/<name>`, open a pull request, the other person reviews,
-CI must be green before merging. Secrets never go in Git.
+Use a branch and pull request for changes that need review. Keep secrets out of Git.
 
 ## Next tasks
-- Gameweek deadlines (lock squads) and an admin page to enter match results
-- Points engine: match events -> PlayerPoints (rules in `Services/PointsCalculator.cs`)
 - EF migrations instead of `EnsureCreated`
-- Python stats-service: import real league data, player form and price changes
+- More complete scoring if the league publishes minutes, saves and bonus data
+- Automated browser coverage for squad selection and transfers
